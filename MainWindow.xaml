@@ -11,7 +11,7 @@
         Background="#FFFBFCFF"
         Loaded="Window_Loaded">
 
-    <!-- ===== Hintergrund im kSuite-Look: heller Verlauf mit Pink- und Blauschimmer ===== -->
+    <!-- ===== Background in kSuite look: light gradient with a pink and blue glow ===== -->
     <Grid>
         <Grid.Background>
             <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
@@ -48,50 +48,50 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <!-- ===================== Kopfleiste ===================== -->
+            <!-- ===================== Header bar ===================== -->
             <StackPanel Grid.Row="0">
 
-                <!-- ===================== Menü (K0-Z, Aufgabe A2) ===================== -->
+                <!-- ===================== Menu ===================== -->
                 <Menu Background="White" FontSize="12.5" Padding="20,3,20,2">
                     <MenuItem Header="_Datei">
-                        <MenuItem Header="_Aktualisieren" Click="MnuAktualisieren_Click"/>
+                        <MenuItem Header="_Aktualisieren" Click="MnuRefresh_Click"/>
                         <Separator/>
-                        <MenuItem Header="_Beenden" Click="MnuBeenden_Click"/>
+                        <MenuItem Header="_Beenden" Click="MnuExit_Click"/>
                     </MenuItem>
                     <MenuItem Header="_Fach">
-                        <MenuItem Header="_Neues Fach" Click="MnuNeuesFach_Click"/>
-                        <MenuItem Header="Fach _löschen" Click="BtnFachLoeschen_Click"/>
+                        <MenuItem Header="_Neues Fach" Click="MnuNewSubject_Click"/>
+                        <MenuItem Header="Fach _löschen" Click="BtnDeleteSubject_Click"/>
                     </MenuItem>
                     <MenuItem Header="D_okument">
-                        <MenuItem Header="_Neues Dokument" Click="MnuNeuesDokument_Click"/>
-                        <MenuItem Header="_Alle Dokumente…" Click="MnuAlleDokumente_Click"/>
+                        <MenuItem Header="_Neues Dokument" Click="MnuNewDocument_Click"/>
+                        <MenuItem Header="_Alle Dokumente…" Click="MnuAllDocuments_Click"/>
                     </MenuItem>
                     <MenuItem Header="_Auswertung">
-                        <MenuItem Header="_Abgabestand pro Fach…" Click="MnuAuswertung_Click"/>
+                        <MenuItem Header="_Abgabestand pro Fach…" Click="MnuStatistics_Click"/>
                     </MenuItem>
                     <MenuItem Header="_Hilfe">
-                        <MenuItem Header="_Über SchulApp" Click="MnuUeber_Click"/>
+                        <MenuItem Header="_Über SchulApp" Click="MnuAbout_Click"/>
                     </MenuItem>
                 </Menu>
 
-            <Border Background="White" BorderBrush="{StaticResource Linie}" BorderThickness="0,0,0,1">
+            <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
                 <Grid Height="64" Margin="28,0">
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="SchulApp" FontSize="11.5" FontWeight="SemiBold"
                                    Foreground="{StaticResource Pink}"/>
                         <TextBlock Text="Dokumente &amp; Fristen" FontSize="15" FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextStark}"/>
+                                   Foreground="{StaticResource TextStrong}"/>
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <Border x:Name="BdrUeberfaellig" CornerRadius="13" Height="26" Padding="12,0"
-                                Background="{StaticResource RotLeise}" VerticalAlignment="Center"
+                        <Border x:Name="BdrOverdue" CornerRadius="13" Height="26" Padding="12,0"
+                                Background="{StaticResource RedSoft}" VerticalAlignment="Center"
                                 Visibility="Collapsed">
-                            <TextBlock x:Name="TxtUeberfaellig" VerticalAlignment="Center"
+                            <TextBlock x:Name="TxtOverdue" VerticalAlignment="Center"
                                        FontSize="11.5" FontWeight="SemiBold"
-                                       Foreground="{StaticResource Rot}"/>
+                                       Foreground="{StaticResource Red}"/>
                         </Border>
-                        <TextBlock x:Name="TxtHeute" Style="{StaticResource Nebentext}" Margin="16,0,16,0"/>
+                        <TextBlock x:Name="TxtToday" Style="{StaticResource SecondaryText}" Margin="16,0,16,0"/>
                         <Grid Width="36" Height="36">
                             <Ellipse>
                                 <Ellipse.Fill>
@@ -110,7 +110,7 @@
 
             </StackPanel>
 
-            <!-- ===================== Inhalt ===================== -->
+            <!-- ===================== Content ===================== -->
             <Grid Grid.Row="1" Margin="28,24,28,10">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="330"/>
@@ -120,8 +120,8 @@
                     <ColumnDefinition Width="370"/>
                 </Grid.ColumnDefinitions>
 
-                <!-- ===== Spalte 1: Fächer ===== -->
-                <Border Grid.Column="0" Style="{StaticResource Karte}">
+                <!-- ===== Column 1: subjects ===== -->
+                <Border Grid.Column="0" Style="{StaticResource Card}">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -131,20 +131,20 @@
 
                         <Grid Grid.Row="0" Margin="0,0,0,12">
                             <StackPanel Orientation="Horizontal">
-                                <Ellipse Width="7" Height="7" Fill="{StaticResource Akzent}"
+                                <Ellipse Width="7" Height="7" Fill="{StaticResource Accent}"
                                          VerticalAlignment="Center" Margin="0,0,9,0"/>
-                                <TextBlock Text="Fächer" Style="{StaticResource Kartentitel}"/>
+                                <TextBlock Text="Fächer" Style="{StaticResource CardTitle}"/>
                             </StackPanel>
-                            <TextBlock x:Name="TxtFachAnzahl" Style="{StaticResource Nebentext}"
+                            <TextBlock x:Name="TxtSubjectCount" Style="{StaticResource SecondaryText}"
                                        HorizontalAlignment="Right"/>
                         </Grid>
 
                         <Grid Grid.Row="1">
-                            <ListBox x:Name="LstFaecher"
+                            <ListBox x:Name="LstSubjects"
                                      Background="Transparent" BorderThickness="0"
-                                     ItemContainerStyle="{StaticResource FachItem}"
+                                     ItemContainerStyle="{StaticResource SubjectItem}"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                     SelectionChanged="LstFaecher_SelectionChanged">
+                                     SelectionChanged="LstSubjects_SelectionChanged">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
                                         <Grid>
@@ -154,9 +154,9 @@
                                             </Grid.ColumnDefinitions>
 
                                             <Grid Grid.Column="0" Width="34" Height="34" Margin="0,0,11,0">
-                                                <Ellipse Fill="{StaticResource AkzentLeise}"/>
-                                                <TextBlock Text="{Binding Initialen}" FontSize="11.5"
-                                                           FontWeight="SemiBold" Foreground="{StaticResource Akzent}"
+                                                <Ellipse Fill="{StaticResource AccentSoft}"/>
+                                                <TextBlock Text="{Binding Initials}" FontSize="11.5"
+                                                           FontWeight="SemiBold" Foreground="{StaticResource Accent}"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Grid>
 
@@ -166,9 +166,9 @@
                                                            TextTrimming="CharacterEllipsis"/>
                                                 <TextBlock FontSize="11.5" Foreground="#FF8A90A2"
                                                            TextTrimming="CharacterEllipsis">
-                                                    <Run Text="{Binding LehrpersonAnzeige, Mode=OneWay}"/>
+                                                    <Run Text="{Binding TeacherDisplay, Mode=OneWay}"/>
                                                     <Run Text=" · "/>
-                                                    <Run Text="{Binding DokumenteAnzeige, Mode=OneWay}"/><Run Text="{Binding OffenAnzeige, Mode=OneWay}"/>
+                                                    <Run Text="{Binding DocumentsDisplay, Mode=OneWay}"/><Run Text="{Binding OpenDisplay, Mode=OneWay}"/>
                                                 </TextBlock>
                                             </StackPanel>
                                         </Grid>
@@ -176,23 +176,23 @@
                                 </ListBox.ItemTemplate>
                             </ListBox>
 
-                            <TextBlock x:Name="TxtKeineFaecher"
+                            <TextBlock x:Name="TxtNoSubjects"
                                        Text="Noch keine Fächer. Lege unten dein erstes Fach an."
-                                       Style="{StaticResource Nebentext}" TextWrapping="Wrap"
+                                       Style="{StaticResource SecondaryText}" TextWrapping="Wrap"
                                        TextAlignment="Center" Margin="20"
                                        VerticalAlignment="Center" Visibility="Collapsed"/>
                         </Grid>
 
                         <StackPanel Grid.Row="2" Margin="0,14,0,0">
-                            <Border Height="1" Background="{StaticResource Linie}" Margin="0,0,0,14"/>
+                            <Border Height="1" Background="{StaticResource Line}" Margin="0,0,0,14"/>
 
-                            <TextBlock Text="FACH" Style="{StaticResource Feldtitel}"/>
-                            <TextBox x:Name="TxtNeuesFach" Style="{StaticResource Feld}"
-                                     KeyDown="TxtNeuesFach_KeyDown"/>
+                            <TextBlock Text="FACH" Style="{StaticResource FieldLabel}"/>
+                            <TextBox x:Name="TxtNewSubject" Style="{StaticResource Field}"
+                                     KeyDown="TxtNewSubject_KeyDown"/>
 
-                            <TextBlock Text="LEHRPERSON (OPTIONAL)" Style="{StaticResource Feldtitel}" Margin="2,12,0,5"/>
-                            <TextBox x:Name="TxtNeueLehrperson" Style="{StaticResource Feld}"
-                                     KeyDown="TxtNeuesFach_KeyDown"/>
+                            <TextBlock Text="LEHRPERSON (OPTIONAL)" Style="{StaticResource FieldLabel}" Margin="2,12,0,5"/>
+                            <TextBox x:Name="TxtNewTeacher" Style="{StaticResource Field}"
+                                     KeyDown="TxtNewSubject_KeyDown"/>
 
                             <Grid Margin="0,14,0,0">
                                 <Grid.ColumnDefinitions>
@@ -200,17 +200,17 @@
                                     <ColumnDefinition Width="8"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <Button x:Name="BtnFachHinzufuegen" Grid.Column="0" Content="Fach anlegen"
-                                        Style="{StaticResource ButtonPrimaer}" Click="BtnFachHinzufuegen_Click"/>
-                                <Button x:Name="BtnFachLoeschen" Grid.Column="2" Content="Löschen"
-                                        Style="{StaticResource ButtonLeise}" Click="BtnFachLoeschen_Click"/>
+                                <Button x:Name="BtnAddSubject" Grid.Column="0" Content="Fach anlegen"
+                                        Style="{StaticResource ButtonPrimary}" Click="BtnAddSubject_Click"/>
+                                <Button x:Name="BtnDeleteSubject" Grid.Column="2" Content="Löschen"
+                                        Style="{StaticResource ButtonSecondary}" Click="BtnDeleteSubject_Click"/>
                             </Grid>
                         </StackPanel>
                     </Grid>
                 </Border>
 
-                <!-- ===== Spalte 2: Dokumente ===== -->
-                <Border Grid.Column="2" Style="{StaticResource Karte}">
+                <!-- ===== Column 2: documents ===== -->
+                <Border Grid.Column="2" Style="{StaticResource Card}">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -220,25 +220,25 @@
 
                         <Grid Grid.Row="0" Margin="0,0,0,10">
                             <StackPanel>
-                                <TextBlock Text="Dokumente" Style="{StaticResource Kartentitel}"/>
-                                <TextBlock x:Name="TxtFachUntertitel" Style="{StaticResource Nebentext}"
+                                <TextBlock Text="Dokumente" Style="{StaticResource CardTitle}"/>
+                                <TextBlock x:Name="TxtSubjectSubtitle" Style="{StaticResource SecondaryText}"
                                            Text="Kein Fach ausgewählt" Margin="0,2,0,0"/>
                             </StackPanel>
                             <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top">
-                                <TextBlock x:Name="TxtDokumentAnzahl" Style="{StaticResource Nebentext}"
+                                <TextBlock x:Name="TxtDocumentCount" Style="{StaticResource SecondaryText}"
                                            HorizontalAlignment="Right"/>
-                                <!-- Abgabe-Fortschritt des gewählten Fachs: abgegebene / alle Dokumente -->
-                                <ProgressBar x:Name="PrgAbgabe" Width="170" Height="6" Margin="0,6,0,0"
+                                <!-- Submission progress of the selected subject: submitted / all documents -->
+                                <ProgressBar x:Name="PrgSubmission" Width="170" Height="6" Margin="0,6,0,0"
                                              Minimum="0" Maximum="1" Value="0"
                                              BorderThickness="0"
-                                             Background="{StaticResource Linie}"
-                                             Foreground="{StaticResource Gruen}"
+                                             Background="{StaticResource Line}"
+                                             Foreground="{StaticResource Green}"
                                              Visibility="Collapsed"/>
                             </StackPanel>
                         </Grid>
 
                         <Grid Grid.Row="1">
-                            <DataGrid x:Name="GrdDokumente"
+                            <DataGrid x:Name="GrdDocuments"
                                       AutoGenerateColumns="False"
                                       IsReadOnly="True"
                                       HeadersVisibility="Column"
@@ -250,16 +250,16 @@
                                       CanUserResizeRows="False"
                                       SelectionMode="Single"
                                       SelectionUnit="FullRow"
-                                      ColumnHeaderStyle="{StaticResource Spaltenkopf}"
-                                      CellStyle="{StaticResource Zelle}"
-                                      RowStyle="{StaticResource Zeile}"
+                                      ColumnHeaderStyle="{StaticResource ColumnHeader}"
+                                      CellStyle="{StaticResource Cell}"
+                                      RowStyle="{StaticResource Row}"
                                       ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                 <DataGrid.Columns>
 
                                     <DataGridTemplateColumn Header="" Width="38">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <TextBlock Text="{Binding StatusZeichen}" FontSize="15"
+                                                <TextBlock Text="{Binding StatusSymbol}" FontSize="15"
                                                            FontWeight="Bold" HorizontalAlignment="Center"/>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
@@ -269,23 +269,23 @@
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <StackPanel VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding Titel}" FontWeight="SemiBold"
+                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold"
                                                                FontSize="13" TextTrimming="CharacterEllipsis"/>
-                                                    <TextBlock Text="{Binding DateiAnzeige}" FontSize="11"
+                                                    <TextBlock Text="{Binding FileDisplay}" FontSize="11"
                                                                Foreground="#FF9AA0B0" TextTrimming="CharacterEllipsis"/>
                                                 </StackPanel>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
 
-                                    <DataGridTextColumn Header="TYP" Width="120" Binding="{Binding Typ}"/>
+                                    <DataGridTextColumn Header="TYP" Width="120" Binding="{Binding Type}"/>
 
                                     <DataGridTemplateColumn Header="FRIST" Width="140">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <StackPanel VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding FristAnzeige}" FontSize="13"/>
-                                                    <TextBlock Text="{Binding RestText}" FontSize="11"
+                                                    <TextBlock Text="{Binding DueDateDisplay}" FontSize="13"/>
+                                                    <TextBlock Text="{Binding RemainingText}" FontSize="11"
                                                                Foreground="#FF9AA0B0"/>
                                                 </StackPanel>
                                             </DataTemplate>
@@ -305,12 +305,12 @@
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                    <Button Click="BtnAbgabeUmschalten_Click" Margin="0,0,6,0">
+                                                    <Button Click="BtnToggleSubmission_Click" Margin="0,0,6,0">
                                                         <Button.Style>
                                                             <Style TargetType="Button" BasedOn="{StaticResource ButtonMini}">
                                                                 <Setter Property="Content" Value="Abgeben"/>
                                                                 <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding Abgegeben}" Value="True">
+                                                                    <DataTrigger Binding="{Binding IsSubmitted}" Value="True">
                                                                         <Setter Property="Content" Value="Zurücknehmen"/>
                                                                         <Setter Property="Foreground" Value="#FF16A97A"/>
                                                                     </DataTrigger>
@@ -320,7 +320,7 @@
                                                     </Button>
                                                     <Button Content="Löschen" Style="{StaticResource ButtonMini}"
                                                             Foreground="#FF9AA0B0"
-                                                            Click="BtnDokumentLoeschen_Click"/>
+                                                            Click="BtnDeleteDocument_Click"/>
                                                 </StackPanel>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
@@ -329,21 +329,21 @@
                                 </DataGrid.Columns>
                             </DataGrid>
 
-                            <TextBlock x:Name="TxtKeineDokumente"
+                            <TextBlock x:Name="TxtNoDocuments"
                                        Text="Für dieses Fach ist noch nichts abgelegt."
-                                       Style="{StaticResource Nebentext}"
+                                       Style="{StaticResource SecondaryText}"
                                        TextAlignment="Center" VerticalAlignment="Center"
                                        Visibility="Collapsed"/>
                         </Grid>
 
-                        <!-- Erfassungsformular als UserControl (K0-Z, Aufgabe A3) -->
-                        <controls:DokumentEingabe x:Name="Eingabemaske" Grid.Row="2" Margin="0,14,0,0"
-                                                  Ablegen="Eingabemaske_Ablegen"/>
+                        <!-- Input form as a user control -->
+                        <controls:DocumentInput x:Name="InputForm" Grid.Row="2" Margin="0,14,0,0"
+                                                  AddRequested="InputForm_AddRequested"/>
                     </Grid>
                 </Border>
 
-                <!-- ===== Spalte 3: Fristen ===== -->
-                <Border Grid.Column="4" Style="{StaticResource Karte}">
+                <!-- ===== Column 3: due dates ===== -->
+                <Border Grid.Column="4" Style="{StaticResource Card}">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -355,22 +355,22 @@
                                 <Ellipse Width="7" Height="7" Fill="{StaticResource Pink}"
                                          VerticalAlignment="Center" Margin="0,0,9,0"/>
                                 <StackPanel>
-                                    <TextBlock Text="Offene Fristen" Style="{StaticResource Kartentitel}"/>
-                                    <TextBlock Text="Alle Fächer, nach Datum" Style="{StaticResource Nebentext}"
+                                    <TextBlock Text="Offene Fristen" Style="{StaticResource CardTitle}"/>
+                                    <TextBlock Text="Alle Fächer, nach Datum" Style="{StaticResource SecondaryText}"
                                                Margin="0,2,0,0"/>
                                 </StackPanel>
                             </StackPanel>
-                            <TextBlock x:Name="TxtFristenAnzahl" Style="{StaticResource Nebentext}"
+                            <TextBlock x:Name="TxtDueDateCount" Style="{StaticResource SecondaryText}"
                                        HorizontalAlignment="Right" VerticalAlignment="Top"/>
                         </Grid>
 
                         <Grid Grid.Row="1">
                             <ScrollViewer VerticalScrollBarVisibility="Auto"
                                           HorizontalScrollBarVisibility="Disabled">
-                                <ItemsControl x:Name="LstFristen">
+                                <ItemsControl x:Name="LstDueDates">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border x:Name="Eintrag" Background="{StaticResource Fuellung}"
+                                            <Border x:Name="Entry" Background="{StaticResource Fill}"
                                                     CornerRadius="11" Margin="0,0,0,8" Padding="0">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
@@ -379,43 +379,43 @@
                                                         <ColumnDefinition Width="Auto"/>
                                                     </Grid.ColumnDefinitions>
 
-                                                    <Border x:Name="Balken" Grid.Column="0"
+                                                    <Border x:Name="Bar" Grid.Column="0"
                                                             Background="#FF5B5BD6" CornerRadius="2"
                                                             Margin="0,8"/>
 
                                                     <StackPanel Grid.Column="1" Margin="12,10,8,10">
-                                                        <TextBlock x:Name="TitelText" Text="{Binding Titel}"
+                                                        <TextBlock x:Name="TitleText" Text="{Binding Title}"
                                                                    FontSize="13" FontWeight="SemiBold"
                                                                    Foreground="#FF1E2432"
                                                                    TextTrimming="CharacterEllipsis"/>
                                                         <TextBlock FontSize="11.5" Foreground="#FF8A90A2"
                                                                    TextTrimming="CharacterEllipsis" Margin="0,2,0,0">
-                                                            <Run Text="{Binding FachName, Mode=OneWay}"/>
+                                                            <Run Text="{Binding SubjectName, Mode=OneWay}"/>
                                                             <Run Text=" · "/>
-                                                            <Run Text="{Binding Typ, Mode=OneWay}"/>
+                                                            <Run Text="{Binding Type, Mode=OneWay}"/>
                                                         </TextBlock>
-                                                        <TextBlock x:Name="FristText" FontSize="11.5"
+                                                        <TextBlock x:Name="DueDateText" FontSize="11.5"
                                                                    FontWeight="SemiBold" Foreground="#FF5B5BD6"
                                                                    Margin="0,3,0,0">
-                                                            <Run Text="{Binding FristAnzeige, Mode=OneWay}"/>
+                                                            <Run Text="{Binding DueDateDisplay, Mode=OneWay}"/>
                                                             <Run Text=" · "/>
-                                                            <Run Text="{Binding RestText, Mode=OneWay}"/>
+                                                            <Run Text="{Binding RemainingText, Mode=OneWay}"/>
                                                         </TextBlock>
                                                     </StackPanel>
 
                                                     <Button Grid.Column="2" Content="Abgeben"
                                                             Style="{StaticResource ButtonMini}"
                                                             VerticalAlignment="Center" Margin="0,0,10,0"
-                                                            Click="BtnFristAbgeben_Click"/>
+                                                            Click="BtnSubmitDueDate_Click"/>
                                                 </Grid>
                                             </Border>
 
                                             <DataTemplate.Triggers>
-                                                <DataTrigger Binding="{Binding IstUeberfaellig}" Value="True">
-                                                    <Setter TargetName="Eintrag" Property="Background" Value="#FFFDF2F4"/>
-                                                    <Setter TargetName="Balken" Property="Background" Value="#FFD6304B"/>
-                                                    <Setter TargetName="TitelText" Property="Foreground" Value="#FFD6304B"/>
-                                                    <Setter TargetName="FristText" Property="Foreground" Value="#FFD6304B"/>
+                                                <DataTrigger Binding="{Binding IsOverdue}" Value="True">
+                                                    <Setter TargetName="Entry" Property="Background" Value="#FFFDF2F4"/>
+                                                    <Setter TargetName="Bar" Property="Background" Value="#FFD6304B"/>
+                                                    <Setter TargetName="TitleText" Property="Foreground" Value="#FFD6304B"/>
+                                                    <Setter TargetName="DueDateText" Property="Foreground" Value="#FFD6304B"/>
                                                 </DataTrigger>
                                             </DataTemplate.Triggers>
                                         </DataTemplate>
@@ -423,9 +423,9 @@
                                 </ItemsControl>
                             </ScrollViewer>
 
-                            <TextBlock x:Name="TxtKeineFristen"
+                            <TextBlock x:Name="TxtNoDueDates"
                                        Text="Keine offenen Fristen. Alles abgegeben."
-                                       Style="{StaticResource Nebentext}"
+                                       Style="{StaticResource SecondaryText}"
                                        TextAlignment="Center" VerticalAlignment="Center"
                                        Visibility="Collapsed"/>
                         </Grid>
@@ -433,9 +433,9 @@
                 </Border>
             </Grid>
 
-            <!-- ===================== Statuszeile ===================== -->
+            <!-- ===================== Status bar ===================== -->
             <TextBlock x:Name="TxtStatus" Grid.Row="2" Margin="30,0,30,14"
-                       FontSize="11.5" Foreground="{StaticResource TextLeise}"/>
+                       FontSize="11.5" Foreground="{StaticResource TextMuted}"/>
         </Grid>
     </Grid>
 </Window>

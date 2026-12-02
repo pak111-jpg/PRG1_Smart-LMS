@@ -1,4 +1,4 @@
-# Build-Ausgaben
+# Build output
 bin/
 obj/
 
@@ -10,19 +10,19 @@ obj/
 
 *.rsuser
 
-# Testergebnisse und Code Coverage
+# Test results and code coverage
 TestResults/
 *.coverage
 *.coveragexml
 
-# Lokale SQLite-Datenbank (wird beim Start erzeugt)
+# Local SQLite database (created at startup)
 *.db
 *.db-shm
 *.db-wal
 *.db-journal
 
-# Lokale Einstellungen mit echten Connection Strings - nur die Vorlage
-# appsettings.Example.json gehört ins Repository.
+# Local settings with real connection strings - only the template
+# appsettings.Example.json belongs in the repository.
 appsettings.json
 appsettings.*.json
 !appsettings.Example.json
