@@ -1,5 +1,9 @@
 # K0 - KI-gestützte App-Erstellung: KI-Protokoll
 
+> Hinweis: Die Abschnitte 4 bis 6 verwenden die heutigen, englischen Bezeichner. Der
+> Starter-Prompt in Abschnitt 2 steht so da, wie er für K0 formuliert war (deutsch). Die
+> Zuordnung steht in [Englische_Bezeichner.md](Englische_Bezeichner.md).
+
 Dieses Dokument deckt K0 (B1-B5) und die Zusatzeinheit K0-Z (A1-A3) ab.
 
 > Hinweis zum Stand: Der ursprüngliche K0-Code (Code-Behind + ADO.NET mit
@@ -14,14 +18,20 @@ Abgabefristen im Blick behalten.
 
 | Punkt            | Umsetzung                                                                 |
 |------------------|---------------------------------------------------------------------------|
-| Entität 1        | `Fach` (Id, Name, Lehrperson, Erstellt)                                   |
-| Entität 2        | `Dokument` (Id, Titel, Typ, Dateipfad, Frist, Abgegeben, FachId)          |
-| 1:N-Beziehung    | Ein Fach hat mehrere Dokumente; Fremdschlüssel `FachId` in `Dokument`     |
+| Entität 1        | Fach - heute Klasse `Subject` (Id, Name, Teacher, CreatedAt)              |
+| Entität 2        | Dokument - heute Klasse `Document` (Id, Title, Type, FilePath, DueDate, IsSubmitted, SubjectId) |
+| 1:N-Beziehung    | Ein Fach hat mehrere Dokumente; Fremdschlüssel `SubjectId` in `Document`  |
 | Kernprozess      | Dokument als abgegeben markieren (und zurücknehmen)                       |
 | Sichtbarer Effekt| Haken, grüne Zeile, Status-Text; das Dokument fällt aus "Offene Fristen"; überfällige Dokumente werden rot markiert und oben gezählt |
 | Nutzwert         | Übersicht über alle offenen Abgaben über alle Fächer, sortiert nach Datum |
 
 ## 2. Angepasster Starter-Prompt (B1)
+
+Ausgangspunkt war der Kern-Prompt aus den K0-Unterlagen (Abschnitt 3.1). Wir haben ihn
+unverändert übernommen und nur die Stellen in eckigen Klammern auf unsere App angepasst.
+Die ausgefüllte Fassung haben wir damals nicht gespeichert; der folgende Text ist die
+Vorlage mit unseren Angaben, rekonstruiert aus dem ersten Commit (`a2d888d`): Tabellen,
+Spalten und Workflow entsprechen dem, was dort in `DbInitializer.cs` steht.
 
 ```text
 Erstelle eine WPF Desktop-Applikation in C# mit .NET 10 mit folgenden Anforderungen:
@@ -65,16 +75,19 @@ werden musste, was wir gelernt haben.
 
 | Nr | Thema | Prompt (Kernfrage) | Was die KI geliefert hat | Gut / korrigiert | Gelernt |
 |----|-------|--------------------|--------------------------|------------------|---------|
-| 1  | Starter-Prompt (K0) | _TODO Team: siehe Abschnitt 2_ | _TODO_ | _TODO_ | _TODO_ |
-| 2  | _TODO Team: Interaktion aus der K0-Entwicklung_ | _TODO_ | _TODO_ | _TODO_ | _TODO_ |
-| 3  | _TODO Team: Interaktion aus der K0-Entwicklung_ | _TODO_ | _TODO_ | _TODO_ | _TODO_ |
-| 4  | K0 abschliessen, K0-Z umsetzen (Claude Code) | "Arbeite nach den K-Punkten, stelle unser Projekt anhand der Unterlagen fertig, fange bei K0 an." | Abgleich des Projekts mit K0/K0-Z: Basis B2-B4 war erfüllt; offen waren KI-Protokoll und K0-Z. Vorschlag: ProgressBar + Menu (A2), Eingabemaske als UserControl (A3). | Gut: Die KI hat zuerst den Ist-Stand geprüft statt neu zu generieren. Zu prüfen: _TODO Team_ | _TODO Team_ |
-| 5  | ProgressBar + Menu (A2) | Teil von Nr. 4: zwei weitere Steuerelemente, die zum Workflow passen und echte Daten verwenden. | `ProgressBar` "Abgabe-Fortschritt" im Dokumente-Kopf (abgegeben / alle Dokumente des Fachs) und `Menu` (Datei, Fach, Dokument, Hilfe) mit Click-Handlern im Code-Behind. | _TODO Team_ | _TODO Team_ |
-| 6  | UserControl (A3) | Teil von Nr. 4: Eingabemaske von Entität 2 in ein UserControl umbauen. | `Controls/DokumentEingabe.xaml(.cs)`; Styles von `Window.Resources` nach `App.xaml` verschoben, weil ein UserControl die Ressourcen des Fensters beim Laden nicht findet. | _TODO Team_ | _TODO Team_ |
+| 1  | Starter-Prompt (K0, August 2026) | Der Kern-Prompt aus den K0-Unterlagen (Abschnitt 3.1), eckige Klammern auf unsere App angepasst - siehe Abschnitt 2. Verwendet wurde Claude. | Die erste lauffähige Version, hochgeladen am 21.08.2026 in einem Commit (`a2d888d`): `MainWindow.xaml(.cs)`, `DbInitializer.cs`, die Datenklassen `Fach` und `Dokument` und je eine Repository-Klasse mit SQL. | _PLATZHALTER (wer K0 erstellt hat): Was musste am ersten Ergebnis der KI korrigiert werden?_ Sichtbar ist im ersten Commit nur das Resultat: Die Vorgaben aus dem Prompt (Code-Behind, kein ORM, parametrisierte SQL-Abfragen) sind eingehalten. | _PLATZHALTER (wer K0 erstellt hat): Was haben wir dabei gelernt?_ |
+| 2  | K0 abschliessen, K0-Z umsetzen (Claude Code) | "Arbeite nach den K-Punkten, stelle unser Projekt anhand der Unterlagen fertig, fange bei K0 an." | Abgleich des Projekts mit K0/K0-Z: Basis B2-B4 war erfüllt; offen waren KI-Protokoll und K0-Z. Vorschlag: ProgressBar + Menu (A2), Eingabemaske als UserControl (A3). | Gut: Die KI hat zuerst den Ist-Stand geprüft statt neu zu generieren. Korrigiert: Wir hatten vergessen, vorher einen Branch anzulegen, und haben ihn nachträglich erstellt. | Zuerst abgleichen, was schon erfüllt ist. Und: Branch anlegen, bevor die Arbeit beginnt. |
+| 3  | ProgressBar + Menu (A2) | Teil von Nr. 2: zwei weitere Steuerelemente, die zum Workflow passen und echte Daten verwenden. | `ProgressBar` "Abgabe-Fortschritt" im Dokumente-Kopf (abgegeben / alle Dokumente des Fachs) und `Menu` (Datei, Fach, Dokument, Hilfe) mit Click-Handlern im Code-Behind. | Gut: Beide Steuerelemente hängen an echten Daten bzw. Aktionen. Korrigiert werden musste nichts. | Eine `ProgressBar` braucht nur `Maximum` und `Value`; sie wird nach jeder Änderung zusammen mit der Dokumentenliste neu gesetzt. |
+| 4  | UserControl (A3) | Teil von Nr. 2: Eingabemaske von Entität 2 in ein UserControl umbauen. | Das UserControl für die Eingabemaske (heute `Controls/DocumentInput.xaml(.cs)`); Styles von `Window.Resources` nach `App.xaml` verschoben, weil ein UserControl die Ressourcen des Fensters beim Laden nicht findet. | Gut: Die KI hat begründet, weshalb die Styles nach `App.xaml` mussten. Später korrigiert: In K4 wurden die abgekürzten Namen (`DokEingabe`, `TxtDokTitel`) ausgeschrieben. | Ein UserControl gibt seine Eingaben über Eigenschaften und ein eigenes Ereignis nach aussen; das Fenster greift nicht auf dessen Textfelder zu. |
 
 **Selbstbewertung (B5):** Was hat die KI gut gemacht, wo mussten wir korrigieren?
 
-_TODO Team: 3-5 Sätze aus eigener Erfahrung._
+Gut war die KI dort, wo sie bestehenden Code als Ausgangspunkt hatte: Sie hat zuerst
+abgeglichen, was erfüllt ist, und die Vorgaben der Unterlagen eingehalten (kein MVVM,
+kein ORM in K0). Korrigieren mussten wir vor allem den Ablauf, nicht den Code: Der Branch
+fehlte zu Beginn. Einmal hat die KI einen eigenen Fehler im Test gefunden (Suche mit
+Umlauten in K2). Für die ursprüngliche K0-Entwicklung im August können wir die
+Korrekturen nicht mehr belegen, weil wir damals kein Protokoll geführt haben.
 
 ## 4. K0-Z A1 - Analyse der eigenen App
 
@@ -83,53 +96,63 @@ _TODO Team: 3-5 Sätze aus eigener Erfahrung._
 - `Grid` - Grundraster des Fensters (Zeilen: Kopf, Inhalt, Statuszeile) und die
   drei Spalten Fächer / Dokumente / Fristen.
 - `StackPanel` - stapelt z.B. Menü und Kopfleiste oder Feldtitel und Textfeld.
-- `Border` - die weissen "Karten" mit runden Ecken und Schatten (Style `Karte`).
+- `Border` - die weissen "Karten" mit runden Ecken und Schatten (Style `Card`).
 - `ScrollViewer` - macht die Fristenliste scrollbar.
 
-**Steuerelemente:** `ListBox` (`LstFaecher`), `DataGrid` (`GrdDokumente`),
-`TextBox` (`TxtNeuesFach`), `Button` (`BtnFachHinzufuegen`), `ProgressBar`
-(`PrgAbgabe`), `Menu`; im UserControl `DokumentEingabe` zusätzlich `ComboBox`
-(`CmbTyp`) und `DatePicker` (`DpFrist`).
+**Steuerelemente:** `ListBox` (`LstSubjects`), `DataGrid` (`GrdDocuments`),
+`TextBox` (`TxtNewSubject`), `Button` (`BtnAddSubject`), `ProgressBar`
+(`PrgSubmission`), `Menu`; im UserControl `DocumentInput` zusätzlich `ComboBox`
+(`CmbType`) und `DatePicker` (`DpDueDate`).
 
 **Zwei Ereignisse und ihre Registrierung:**
 
 | Ereignis | Registrierung | Handler |
 |----------|---------------|---------|
-| Klick auf "Fach anlegen" | XAML-Attribut `Click="BtnFachHinzufuegen_Click"` | `BtnFachHinzufuegen_Click` in `MainWindow.xaml.cs` |
-| Auswahl in der Fächerliste | XAML-Attribut `SelectionChanged="LstFaecher_SelectionChanged"` | `LstFaecher_SelectionChanged` lädt die Dokumente des gewählten Fachs |
+| Klick auf "Fach anlegen" | XAML-Attribut `Click="BtnAddSubject_Click"` | `BtnAddSubject_Click` in `MainWindow.xaml.cs` |
+| Auswahl in der Fächerliste | XAML-Attribut `SelectionChanged="LstSubjects_SelectionChanged"` | `LstSubjects_SelectionChanged` lädt die Dokumente des gewählten Fachs |
 
 Alle Handler sind im XAML registriert, keiner per `+=` im Code. Eine Ausnahme
-in die andere Richtung ist das eigene Ereignis `Ablegen` des UserControls: Es
-wird im Control mit `Ablegen?.Invoke(...)` ausgelöst und im Hauptfenster wieder
-per XAML-Attribut (`Ablegen="DokEingabe_Ablegen"`) abonniert.
+in die andere Richtung ist das eigene Ereignis `AddRequested` des UserControls: Es
+wird im Control mit `AddRequested?.Invoke(...)` ausgelöst und im Hauptfenster wieder
+per XAML-Attribut (`AddRequested="InputForm_AddRequested"`) abonniert.
 
 **Was passiert beim Start des Fensters?**
-`App.xaml` öffnet über `StartupUri` das `MainWindow`. Dessen Konstruktor ruft
-nur `InitializeComponent()` auf; damit wird das XAML geladen und alle
-Steuerelemente mit `x:Name` stehen als Felder zur Verfügung. Unser eigener Code
-läuft danach im `Loaded`-Ereignis (`Window_Loaded`): Datenbank vorbereiten
-(`StartService.Initialisiere()`), Datum setzen, dann `LadeFaecher()` und
-`LadeFristen()`. Weil `LadeFaecher()` das erste Fach auswählt, löst das
-`SelectionChanged` aus und die Dokumente werden ebenfalls geladen.
+`App.xaml.cs` erzeugt in `OnStartup` die Repositories und Services, übergibt sie dem
+Konstruktor von `MainWindow` und ruft `Show()` auf. (In K0 öffnete `App.xaml` das Fenster
+noch über `StartupUri`; das ist seit K3 entfallen.) Der Konstruktor ruft
+`InitializeComponent()` auf; damit wird das XAML geladen und alle Steuerelemente mit
+`x:Name` stehen als Felder zur Verfügung. Unser eigener Code läuft danach im
+`Loaded`-Ereignis (`Window_Loaded`): Datenbank vorbereiten
+(`StartupService.Initialize()`), Dokumenttypen in die Eingabemaske füllen, Datum setzen,
+dann `LoadSubjects()` und `LoadDueDates()`. Weil `LoadSubjects()` das erste Fach
+auswählt, löst das `SelectionChanged` aus und die Dokumente werden ebenfalls geladen.
 
 **Zugriff über `x:Name`:**
-In `LadeFaecher()` wird `LstFaecher.ItemsSource = faecher;` gesetzt - die
+In `LoadSubjects()` wird `LstSubjects.ItemsSource = subjects;` gesetzt - die
 ListBox zeigt damit die frisch geladenen Fächer an. Direkt danach wird über
-`TxtFachAnzahl.Text` der Zähler ("3 Fächer") und über
-`TxtKeineFaecher.Visibility` der Leer-Hinweis ein- oder ausgeblendet.
+`TxtSubjectCount.Text` der Zähler ("3 Fächer") und über
+`TxtNoSubjects.Visibility` der Leer-Hinweis ein- oder ausgeblendet.
 
 **Erkenntnisse (5-8 Sätze): Was war neu, was war bekannt?**
 
-_TODO Team: aus eigener Sicht formulieren._
+Bekannt waren uns die Steuerelemente selbst und dass ein Button über `Click` eine Methode
+im Code-Behind aufruft. Neu war, wie viel im XAML ohne eigenen Code passiert: Die Farbe
+einer Zeile setzt ein `DataTrigger`, und der Text eines Buttons wechselt über einen
+Style-Trigger zwischen "Abgeben" und "Zurücknehmen". Neu war auch, woher ein Handler in
+einer Tabellenzeile weiss, welches Dokument gemeint ist: über den `DataContext` des
+angeklickten Buttons. Das Fenster ändert nie einzelne Zeilen, sondern lädt nach jeder
+Aktion die Listen neu (`LoadSubjects`, `LoadDueDates`). Schliesslich hat uns überrascht,
+dass ein UserControl die Styles des Fensters nicht findet und sie deshalb in `App.xaml`
+liegen müssen.
 
 ## 5. K0-Z A2 - Weitere Steuerelemente
 
 | Steuerelement | Wo | Daten / Aktion |
 |---------------|----|----------------|
-| `ComboBox` (`CmbTyp`) | Eingabemaske Dokument | Typ des Dokuments, wird in der DB gespeichert |
-| `DatePicker` (`DpFrist`) | Eingabemaske Dokument | Abgabefrist, wird in der DB gespeichert |
-| `ProgressBar` (`PrgAbgabe`) | Kopf der Dokumente-Karte | Anteil abgegebener Dokumente des gewählten Fachs; reagiert sofort auf "Abgeben" / "Zurücknehmen", Hinzufügen und Löschen |
-| `Menu` | oberster Fensterrand | Datei (Aktualisieren, Beenden), Fach (Neu, Löschen), Dokument (Neu), Hilfe (Über) |
+| `ComboBox` (`CmbType`) | Eingabemaske Dokument | Typ des Dokuments, wird in der DB gespeichert |
+| `DatePicker` (`DpDueDate`) | Eingabemaske Dokument | Abgabefrist, wird in der DB gespeichert |
+| `ProgressBar` (`PrgSubmission`) | Kopf der Dokumente-Karte | Anteil abgegebener Dokumente des gewählten Fachs; reagiert sofort auf "Abgeben" / "Zurücknehmen", Hinzufügen und Löschen |
+| `Menu` | oberster Fensterrand | Datei (Aktualisieren, Beenden), Fach (Neu, Löschen), Dokument (Neu, Alle Dokumente), Auswertung, Hilfe (Über) |
 
 Test: Fach wählen, ein Dokument abgeben -> Balken wächst und der Tooltip zeigt
 "x von y abgegeben"; bei einem Fach ohne Dokumente ist der Balken ausgeblendet.
@@ -137,27 +160,27 @@ Test: Fach wählen, ein Dokument abgeben -> Balken wächst und der Tooltip zeigt
 ## 6. K0-Z A3 - Eigenes UserControl
 
 Die Eingabemaske für Dokumente (Titel, Typ, Frist, Dateipfad, Buttons) liegt
-neu in `Controls/DokumentEingabe.xaml` und wird im Hauptfenster so eingebunden:
+in `Controls/DocumentInput.xaml` und wird im Hauptfenster so eingebunden:
 
 ```xml
-<controls:DokumentEingabe x:Name="DokEingabe" Grid.Row="2" Margin="0,14,0,0"
-                          Ablegen="DokEingabe_Ablegen"/>
+<controls:DocumentInput x:Name="InputForm" Grid.Row="2" Margin="0,14,0,0"
+                        AddRequested="InputForm_AddRequested"/>
 ```
 
 Was sich durch die Umstellung geändert hat:
 
-- **Klassendeklaration:** `public partial class DokumentEingabe : UserControl`
+- **Klassendeklaration:** `public partial class DocumentInput : UserControl`
   (statt `: Window`), im Namespace `SchulApp.Controls`.
-- **XAML-Wurzelelement:** `<UserControl x:Class="SchulApp.Controls.DokumentEingabe" ...>`
+- **XAML-Wurzelelement:** `<UserControl x:Class="SchulApp.Controls.DocumentInput" ...>`
   statt `<Window ...>`.
 - **Title-Attribut:** entfällt, ebenso `Height`/`Width`/`WindowStartupLocation` -
   ein UserControl hat keinen Fensterrahmen.
 - **Einbindung:** Im Hauptfenster braucht es den Namespace
   `xmlns:controls="clr-namespace:SchulApp.Controls"`.
-- **Kommunikation:** Das Fenster greift nicht mehr direkt auf `TxtDokTitel` usw.
-  zu, sondern auf Eigenschaften (`Titel`, `Typ`, `Dateipfad`, `Frist`,
-  `KannAblegen`), Methoden (`Leeren()`, `FokusAufTitel()`) und das Ereignis
-  `Ablegen`. Gespeichert wird weiterhin im Hauptfenster über `DokumentService` -
-  das UserControl enthält nur UI-Logik.
+- **Kommunikation:** Das Fenster greift nicht direkt auf die Textfelder des Controls
+  zu, sondern auf Eigenschaften (`DocumentTitle`, `DocumentType`, `FilePath`,
+  `DueDate`, `IsAddEnabled`), Methoden (`SetTypes()`, `Clear()`, `FocusTitle()`) und das
+  Ereignis `AddRequested`. Gespeichert wird weiterhin im Hauptfenster über
+  `DocumentService` - das UserControl enthält nur UI-Logik.
 - **Styles:** von `Window.Resources` nach `Application.Resources` (`App.xaml`)
   verschoben, damit Fenster und UserControl dieselben Styles verwenden.

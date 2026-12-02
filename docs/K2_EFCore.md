@@ -1,70 +1,81 @@
 # K2 - ORM / Entity Framework Core
 
-Der Datenzugriff läuft neu über EF Core statt über rohes ADO.NET. Umgebaut wurde nur
-die DataAccess-Schicht: Die Methodensignaturen sind unverändert, `Services/` und
+> Hinweis: Dieses Dokument verwendet die heutigen, englischen Bezeichner. Während K2 waren
+> die Namen deutsch; die Zuordnung steht in [Englische_Bezeichner.md](Englische_Bezeichner.md).
+> Wo sich seit K2 etwas geändert hat, ist das im Text vermerkt.
+
+Der Datenzugriff läuft über EF Core statt über rohes ADO.NET. Umgebaut wurde in K2 nur
+die DataAccess-Schicht: Die Methodensignaturen blieben unverändert, `Services/` und
 `MainWindow.xaml.cs` wurden in K2 nicht angefasst.
 
 ## Was ist neu?
 
-| Datei                              | Aufgabe                                                                 |
-|------------------------------------|-------------------------------------------------------------------------|
-| `DataAccess/AppDbContext.cs`       | DbContext mit `DbSet<Fach> Faecher` und `DbSet<Dokument> Dokumente`, Verbindung per `UseSqlite`, Beziehung und Tabellennamen in `OnModelCreating` |
-| `Migrations/`                      | Migration `InitialDbCreation` plus Model-Snapshot - daraus entsteht die Datenbank |
-| `DataAccess/DbInitializer.cs`      | ruft beim Start nur noch `context.Database.Migrate()` auf               |
-| `DataAccess/FachDataAccess.cs`     | LINQ statt SQL                                                          |
-| `DataAccess/DokumentDataAccess.cs` | LINQ statt SQL, `Include()` für die Fristenübersicht                    |
-| `Models/Fach.cs`, `Models/Dokument.cs` | Navigation Properties `Fach.Dokumente` und `Dokument.Fach`          |
+| Datei                                | Aufgabe                                                               |
+|--------------------------------------|-----------------------------------------------------------------------|
+| `DataAccess/AppDbContext.cs`         | DbContext mit `DbSet<Subject> Subjects` und `DbSet<Document> Documents`, Verbindung per `UseSqlite`, Beziehung und Tabellennamen in `OnModelCreating` |
+| `Migrations/`                        | Migration `InitialDbCreation` plus Model-Snapshot - daraus entsteht die Datenbank. Später kam `RenameSchemaToEnglish` dazu. |
+| `DataAccess/DbInitializer.cs`        | ruft beim Start nur noch `context.Database.Migrate()` auf             |
+| `DataAccess/SubjectRepository.cs`    | LINQ statt SQL (in K2 hiess die Klasse `FachDataAccess`)              |
+| `DataAccess/DocumentRepository.cs`   | LINQ statt SQL, `Include()` für die Fristenübersicht (in K2 `DokumentDataAccess`) |
+| `Models/Subject.cs`, `Models/Document.cs` | Navigation Properties `Subject.Documents` und `Document.Subject` |
 
 ## Entscheide
 
-- **Tabellennamen:** EF Core würde die Tabellen nach den DbSets benennen (`Faecher`,
-  `Dokumente`). Mit `ToTable("Fach")` / `ToTable("Dokument")` bleibt das Schema wie in K0/K1.
-- **Anzeige-Eigenschaften:** Eigenschaften ohne Setter (`Initialen`, `FristAnzeige`,
-  `FachName`, ...) bildet EF Core von sich aus nicht ab. Nur `Fach.AnzahlDokumente` hat
-  einen Setter und ist deshalb mit `[NotMapped]` markiert.
+- **Tabellennamen:** EF Core würde die Tabellen nach den DbSets benennen (Mehrzahl).
+  Mit `ToTable(...)` sind sie in der Einzahl festgelegt: heute `Subject` und `Document`.
+  In K2 waren es `Fach` und `Dokument`, damit das Schema gleich blieb wie in K0/K1.
+- **Eigenschaften ohne Spalte:** Eigenschaften ohne Setter bildet EF Core von sich aus
+  nicht auf Spalten ab. Heute sind das `Document.DueDateAsDate` und `HasDueDate`. In K2
+  standen in den Entities noch viele Anzeige-Eigenschaften; sie sind seit K3 in den DTOs.
 - **Gross-/Kleinschreibung:** Vorher stand `COLLATE NOCASE` in den SQL-Abfragen. Neu ist
-  die Collation einmal am Modell hinterlegt (`UseCollation("NOCASE")` für `Fach.Name`
-  und `Dokument.Titel`) und gilt damit für Sortierung und Namensvergleich.
+  die Collation einmal am Modell hinterlegt (`UseCollation("NOCASE")` für `Subject.Name`
+  und `Document.Title`) und gilt damit für Sortierung und Namensvergleich.
 - **Fach löschen:** Die Dokumente löscht die Datenbank über die Beziehung mit
   (`OnDelete(DeleteBehavior.Cascade)`), das explizite zweite DELETE entfällt.
 - **Neuer Dateiname `schulapp.db`:** Die alte `app.db` wurde per CREATE-TABLE-Skript
-  angelegt und kennt keine Migrations. `Migrate()` würde dort mit "table Fach already
-  exists" scheitern. Die alte Datei bleibt liegen, die Beispieldaten werden neu angelegt.
-- **Kurzlebiger Context:** Jede DataAccess-Methode erzeugt ihren eigenen Context mit
+  angelegt und kennt keine Migrations. `Migrate()` würde dort scheitern, weil die
+  Tabellen schon existieren. Die alte Datei bleibt liegen, die Beispieldaten werden neu
+  angelegt.
+- **Kurzlebiger Context:** Jede Methode im Datenzugriff erzeugt ihren eigenen Context mit
   `using` - kein Context als Feld.
 
 ## Schema-Vergleich (B2, Schritt 6)
 
-Die generierte Migration entspricht dem bisherigen Schema: Tabellen `Fach` und
-`Dokument`, gleiche Spalten, Fremdschlüssel `FachId` mit ON DELETE CASCADE, Indizes
-`IX_Dokument_FachId` und `IX_Dokument_Frist`. Unterschiede: `Lehrperson` und `Typ` sind
-neu NOT NULL (der Code schrieb dort schon immer einen leeren Text statt NULL), `Name` und
-`Titel` haben die Collation NOCASE.
+Die in K2 generierte Migration `InitialDbCreation` entsprach dem Schema aus K0/K1, damals
+mit deutschen Namen: Tabellen `Fach` und `Dokument`, gleiche Spalten, Fremdschlüssel
+`FachId` mit ON DELETE CASCADE, Indizes `IX_Dokument_FachId` und `IX_Dokument_Frist`.
+Unterschiede: `Lehrperson` und `Typ` wurden NOT NULL (der Code schrieb dort schon immer
+einen leeren Text statt NULL), `Name` und `Titel` bekamen die Collation NOCASE.
+
+Diese Migration bleibt unverändert im Projekt, weil bestehende Datenbanken sie bereits
+ausgeführt haben. Die zweite Migration `RenameSchemaToEnglish` benennt Tabellen und
+Spalten um (Details in `Englische_Bezeichner.md`).
 
 ## Vertiefung: Include() und das N+1-Problem
 
 Gemessen an der Fristenübersicht mit den Beispieldaten (4 offene Dokumente mit Frist):
 
-| Variante                                              | SQL-Abfragen |
-|-------------------------------------------------------|--------------|
-| `Include(d => d.Fach)`                                | 1            |
-| ohne Include, Fach pro Dokument einzeln nachgeladen   | 5 (1 + 4)    |
+| Variante                                               | SQL-Abfragen |
+|--------------------------------------------------------|--------------|
+| `Include(document => document.Subject)`                | 1            |
+| ohne Include, Fach pro Dokument einzeln nachgeladen    | 5 (1 + 4)    |
 
 `Include()` lohnt sich, wenn die verbundenen Daten für (fast) jede Zeile gebraucht werden -
 wie hier der Fachname in der Fristenliste. Es lohnt sich nicht, wenn die Navigation
-Property gar nicht angezeigt wird (z. B. `GetByFach`: das Fach ist dort schon bekannt) -
+Property gar nicht angezeigt wird (z. B. `GetBySubject`: das Fach ist dort schon bekannt) -
 dann macht der JOIN die Abfrage nur grösser.
 
-`FachDataAccess.GetAll()` zählt die Dokumente pro Fach ebenfalls in derselben Abfrage
-(`Select(f => new { Fach = f, Anzahl = f.Dokumente.Count })`) statt pro Fach nachzuladen.
+Für die Fächerliste zählte K2 die Dokumente pro Fach direkt in der Abfrage. Seit K3 lädt
+`SubjectRepository.GetAllWithDocuments()` die Dokumente mit `Include()` in derselben
+Abfrage mit, und das Mapping zählt sie. Beides vermeidet das Nachladen pro Fach.
 
 ## Kontrolle (B4)
 
 - Suche nach `SqliteConnection` und `SqliteCommand` im ganzen Projekt: keine Treffer.
   Das Paket `Microsoft.Data.Sqlite` ist nicht mehr direkt referenziert.
-- Verhaltensvergleich: Ein Testszenario über Services und DataAccess (Beispieldaten,
+- Verhaltensvergleich in K2: Ein Testszenario über Services und DataAccess (Beispieldaten,
   Anlegen mit Validierung, Sortierung, Abgabe umschalten, Update, Löschen mit Kaskade)
-  liefert mit EF Core zeilengenau dieselbe Ausgabe wie vorher mit ADO.NET.
+  lieferte mit EF Core zeilengenau dieselbe Ausgabe wie vorher mit ADO.NET.
 
 ## Arbeiten mit Migrations
 
@@ -76,21 +87,27 @@ Add-Migration <SprechenderName>
 
 `Update-Database` ist nicht nötig - die App führt fehlende Migrations beim Start selbst aus.
 
+Die generierte Migration muss gelesen werden, bevor sie ins Repository kommt. Beim
+Umbenennen von Tabellen erzeugt EF Core "löschen und neu anlegen", was die Daten löschen
+würde; `RenameSchemaToEnglish` wurde deshalb von Hand so angepasst, dass die Daten
+kopiert werden.
+
 ## Challenge: Datenbindung ans DataGrid
 
-Das Fenster **Dokument > Alle Dokumente…** (`AlleDokumenteWindow`) zeigt die ganze
-Tabelle `Dokument` über alle Fächer in einem DataGrid.
+Das Fenster **Dokument > Alle Dokumente…** (`AllDocumentsWindow`) zeigt die ganze
+Tabelle `Document` über alle Fächer in einem DataGrid.
 
 - **Daten über die Service-Schicht:** Das Code-Behind ruft nur
-  `DokumentService.Suche(suchtext, filter, sortierung)` auf und setzt das Ergebnis als
+  `DocumentService.Search(searchText, filter, sortOrder)` auf und setzt das Ergebnis als
   `ItemsSource`. Kein `AppDbContext` und kein `using SchulApp.DataAccess` im Fenster.
-- **Suche, Filter, Sortierung als LINQ-Abfrage:** `DokumentDataAccess.Suche(...)` setzt
-  die Abfrage schrittweise zusammen (`IQueryable<Dokument>`): `Include(d => d.Fach)` für
-  den Fachnamen, `Where` mit `EF.Functions.Like` für die Titelsuche, `Where` je nach
-  Statusfilter (`DokumentFilter`: Alle, Offen, Abgegeben, Überfällig) und `OrderBy` je
-  nach `DokumentSortierung` (Frist, Titel, Fach). Erst `ToList()` schickt ein einziges
+- **Suche, Filter, Sortierung als LINQ-Abfrage:** `DocumentRepository.Search(...)` setzt
+  die Abfrage schrittweise zusammen (`IQueryable<Document>`): `Include` für den
+  Fachnamen, `Where` mit `EF.Functions.Like` für die Titelsuche, `Where` je nach
+  Statusfilter (`DocumentFilter`: All, Open, Submitted, Overdue) und `OrderBy` je nach
+  `DocumentSortOrder` (DueDate, Title, Subject). Erst `ToList()` schickt ein einziges
   SQL-Statement an die Datenbank - gefiltert und sortiert wird also in SQLite, nicht im
-  Speicher.
+  Speicher. Seit K4 sind die drei Schritte eigene Methoden: `FilterByTitle`,
+  `FilterByStatus` und `Sort`.
 - **Sortierung im Grid ausgeschaltet** (`CanUserSortColumns="False"`), damit die
   Reihenfolge wirklich aus der LINQ-Abfrage kommt.
 
@@ -100,15 +117,15 @@ Fortsetzung des Protokolls aus `K0_KI_Protokoll.md` und `K1_Schichtenarchitektur
 
 | Nr | Thema | Prompt (Kernfrage) | Was die KI geliefert hat | Gut / korrigiert | Gelernt |
 |----|-------|--------------------|--------------------------|------------------|---------|
-| K2-1 | Analyse (Prompt 1) | _TODO Team: Prompt aus dem ursprünglichen K2-Umbau_ | _TODO_ | _TODO_ | _TODO_ |
-| K2-2 | Umbau (Prompt 2) | _TODO Team_ | _TODO_ | _TODO_ | _TODO_ |
-| K2-3 | Kontrolle (Prompt 3) | _TODO Team_ | _TODO_ | _TODO_ | _TODO_ |
-| K2-4 | K2 abschliessen (Claude Code) | "Branch ist angelegt, kannst mit K2 weitermachen" - Abgleich des Projekts mit den K2-Aufgaben. | Befund: B1-B4 und die Vertiefung (Include, N+1-Messung) waren vorhanden; offen waren die Challenge (DataGrid) und das KI-Protokoll. | _TODO Team_ | _TODO Team_ |
-| K2-5 | DataGrid mit Filter und Sortierung (Challenge) | Teil von K2-4: ganze Tabelle in einem DataGrid, Daten über die Service-Schicht, Filter/Sortierung als LINQ-Abfrage. | `AlleDokumenteWindow`, `DokumentService.Suche(...)`, `DokumentDataAccess.Suche(...)` mit zusammengesetztem `IQueryable`, Enums `DokumentFilter` und `DokumentSortierung`. | _TODO Team_ | _TODO Team_ |
+| K2-1 | Analyse und Modell (18.09.2026) | _PLATZHALTER Kollege: Prompt aus der Claude-Code-Sitzung vom 18.09.2026 einfügen_ Die Commits stammen vom selben Tag und derselben Person wie K1, das mit Claude Code umgesetzt wurde. | Commits `43e2fd2` und `8925c13`: EF-Core-Pakete, `AppDbContext`, Navigation Properties, DbSets, Modellkonfiguration und die Migration `InitialDbCreation`. | Die dabei getroffenen Entscheide (Tabellennamen, Collation, Kaskade) stehen oben unter "Entscheide"; dieser Text stammt aus dem ursprünglichen Dokument vom 18.09.2026. _PLATZHALTER Kollege: Was musste korrigiert werden?_ | _PLATZHALTER Kollege: Was haben wir dabei gelernt?_ |
+| K2-2 | Umbau des Datenzugriffs (18.09.2026) | _PLATZHALTER Kollege: Prompt aus der Claude-Code-Sitzung vom 18.09.2026 einfügen_ Die Commits stammen vom selben Tag und derselben Person wie K1, das mit Claude Code umgesetzt wurde. | Commits `421b932`, `4f4a37f` und `c2d1ae7`: Schema über Migrations statt CREATE-TABLE-Skript, beide DataAccess-Klassen auf LINQ umgestellt (eine pro Commit), `Include()` für die Fristenübersicht. | Im ursprünglichen Dokument festgehalten: Die alte `app.db` kennt keine Migrations, `Migrate()` wäre daran gescheitert - deshalb der neue Dateiname `schulapp.db`. _PLATZHALTER Kollege: Was musste korrigiert werden?_ | _PLATZHALTER Kollege: Was haben wir dabei gelernt?_ |
+| K2-3 | Kontrolle und Pull Request (18.09. bis 23.10.2026) | _PLATZHALTER Kollege: Prompt aus der Claude-Code-Sitzung vom 18.09.2026 einfügen_ Die Commits stammen vom selben Tag und derselben Person wie K1, das mit Claude Code umgesetzt wurde. | Commits `9e738ee` und `aebb6d6`: letzter ADO.NET-Code und der direkte Verweis auf `Microsoft.Data.Sqlite` entfernt; Schema-Vergleich, Include-Messung und Verhaltensvergleich im Dokument. Pull Request [#2](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/2) vom 23.10.2026. | Kontrolle laut ursprünglichem Dokument: kein `SqliteConnection` oder `SqliteCommand` mehr im Projekt, und ein Testszenario lieferte mit EF Core dieselbe Ausgabe wie vorher. Der Pull Request hat keine Beschreibung und wurde am selben Tag von derselben Person erstellt und gemergt - ohne Review. _PLATZHALTER Kollege: Was musste korrigiert werden?_ | _PLATZHALTER Kollege: Was haben wir dabei gelernt?_ |
+| K2-4 | K2 abschliessen (Claude Code) | "Branch ist angelegt, kannst mit K2 weitermachen" - Abgleich des Projekts mit den K2-Aufgaben. | Befund: B1-B4 und die Vertiefung (Include, N+1-Messung) waren vorhanden; offen waren die Challenge (DataGrid) und das KI-Protokoll. | Gut: Vorhandenes wurde nicht neu gemacht. Korrigiert werden musste nichts. | Vor neuer Arbeit den Stand prüfen lassen: Von K2 fehlten nur die Challenge und das Protokoll. |
+| K2-5 | DataGrid mit Filter und Sortierung (Challenge) | Teil von K2-4: ganze Tabelle in einem DataGrid, Daten über die Service-Schicht, Filter/Sortierung als LINQ-Abfrage. | Das Fenster (heute `AllDocumentsWindow`), die Suchmethode im Service und im Datenzugriff (heute `Search`) mit zusammengesetztem `IQueryable`, zwei Enums (heute `DocumentFilter` und `DocumentSortOrder`). | Gut: Die KI hat das Fenster nach dem Bauen automatisiert durchgeklickt und dabei selbst einen Fehler gefunden: Die Suche nach "PRÜF" fand "Prüfung" nicht, weil LIKE in SQLite Gross-/Kleinschreibung nur für A-Z ignoriert. Sie hat den Vergleich um die klein- und grossgeschriebene Variante ergänzt. | Eine LINQ-Abfrage kann korrekt aussehen und trotzdem anders arbeiten als erwartet, weil die Datenbank sie ausführt. Solche Stellen findet man nur durch Ausprobieren mit echten Daten. |
 
 Fragen aus Kapitel 7 - bitte aus eigener Erfahrung beantworten:
 
-- **Welche Prompts habt ihr verwendet, um den Umstieg auf EF Core zu planen?** _TODO Team_
-- **Was hat die KI beim Umbau auf EF Core gut gemacht - wo musstet ihr korrigieren?** _TODO Team_
-- **Wo wollte die KI zu schnell Interfaces oder ein Repository-Pattern einführen - und wie habt ihr sie zurückgeholt?** _TODO Team_
-- **Was ist am Umgang mit der Datenbank jetzt einfacher als vorher - und was ist (noch) ungewohnt?** _TODO Team_
+- **Welche Prompts habt ihr verwendet, um den Umstieg auf EF Core zu planen?** _PLATZHALTER Kollege: Prompts vom 18.09.2026._ Für den Abschluss am 13.11.2026 war der Prompt "ok branch ist angelegt kannst mit k2 weiter machen", zusammen mit den K2-Unterlagen als PDF.
+- **Was hat die KI beim Umbau auf EF Core gut gemacht - wo musstet ihr korrigieren?** Gut: Die Methodensignaturen blieben gleich, die Service-Schicht musste in K2 nicht angepasst werden. Korrigiert wurde später an zwei Stellen: die Titelsuche mit Umlauten (siehe K2-5) und die Migration für die englischen Tabellennamen, die EF Core als "löschen und neu anlegen" generiert hatte und die deshalb von Hand auf "Daten kopieren" umgeschrieben wurde.
+- **Wo wollte die KI zu schnell Interfaces oder ein Repository-Pattern einführen - und wie habt ihr sie zurückgeholt?** In den Commits von K2 ist kein Vorgriff sichtbar: Die Klassen heissen weiter DataAccess, es gibt keine Interfaces, und die Methodensignaturen blieben gleich. Auch beim Abschluss am 13.11.2026 wurde die Suche als Methode der bestehenden Klasse ergänzt, ohne Interface.
+- **Was ist am Umgang mit der Datenbank jetzt einfacher als vorher - und was ist (noch) ungewohnt?** Einfacher: kein SQL-Text und kein Auslesen von Spalten per Index mehr; eine neue Abfrage ist eine Kette aus `Where` und `OrderBy`. Ungewohnt: Man sieht nicht direkt, welches SQL entsteht, und muss wissen, wann die Abfrage wirklich läuft (erst bei `ToList()`). Auch Migrations muss man lesen - das zeigt die Umbenennung, bei der sonst alle Daten verloren gegangen wären.
