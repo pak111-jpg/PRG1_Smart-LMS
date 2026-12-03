@@ -75,11 +75,12 @@ public class FakeDocumentRepository : IDocumentRepository
         _documents.RemoveAll(document => document.Id == id);
     }
 
-    public void SetSubmitted(int id, bool isSubmitted)
+    public bool SetSubmitted(int id, bool isSubmitted)
     {
         var document = GetById(id);
-        if (document == null) return;
+        if (document == null) return false;
 
         document.IsSubmitted = isSubmitted;
+        return true;
     }
 }

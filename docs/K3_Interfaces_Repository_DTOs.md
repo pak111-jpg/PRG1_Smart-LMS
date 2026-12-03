@@ -14,13 +14,15 @@ Diagramm und Tabelle hier ersetzen den Stand aus `K1_Schichtenarchitektur.md`.
 
 ```mermaid
 flowchart TD
-    APP["App.xaml.cs (erzeugt Repositories und Services)"]
+    APP["App.xaml.cs (erzeugt Context-Factory, Repositories und Services)"]
 
     subgraph UI["UI (Code-Behind) - kennt nur Services und DTOs"]
         MW["MainWindow"]
         DI["Controls/DocumentInput"]
         SW["StatisticsWindow"]
         ADW["AllDocumentsWindow"]
+        ESW["EditSubjectWindow"]
+        EDW["EditDocumentWindow"]
     end
 
     subgraph Service["Service - kennt nur Repository-Interfaces"]
@@ -33,11 +35,14 @@ flowchart TD
     subgraph Kontrakt["Interfaces"]
         ISR["ISubjectRepository : IRepository&lt;Subject&gt;"]
         IDR["IDocumentRepository : IRepository&lt;Document&gt;"]
+        IDBI["IDbInitializer"]
     end
 
     subgraph DA["DataAccess"]
         SR["SubjectRepository : Repository&lt;Subject&gt;"]
         DR["DocumentRepository : Repository&lt;Document&gt;"]
+        DBI["DbInitializer"]
+        FAC["AppDbContextFactory : IDbContextFactory"]
         CTX["AppDbContext"]
     end
 
@@ -52,7 +57,13 @@ flowchart TD
     MW --> DS
     SW --> STA
     ADW --> DS
+    MW --> ESW
+    MW --> EDW
+    ESW --> SUS
+    EDW --> DS
+    EDW --> DI
 
+    STS --> IDBI
     STS --> ISR
     STS --> IDR
     SUS --> ISR
@@ -62,13 +73,18 @@ flowchart TD
 
     SR -.implementiert.-> ISR
     DR -.implementiert.-> IDR
-    SR --> CTX
-    DR --> CTX
+    DBI -.implementiert.-> IDBI
+    SR --> FAC
+    DR --> FAC
+    DBI --> FAC
+    FAC --> CTX
     CTX --> DB
 ```
 
 Die Mapper (`SubjectMapper`, `DocumentMapper`) gehören zur Service-Schicht; sie kamen in
-K4 dazu und sind hier nicht eingezeichnet.
+K4 dazu und sind hier nicht eingezeichnet. Mit der LB1 kamen die Bearbeiten-Dialoge, das
+Interface `IDbInitializer` und die `AppDbContextFactory` dazu (Begründung in
+[Architekturentscheide.md](Architekturentscheide.md), A6).
 
 ## B1 - Interface
 
@@ -107,6 +123,7 @@ nicht. Deshalb gibt es pro Entität ein abgeleitetes Interface mit den Zusätzen
 | `Document`           | `DocumentDto`          | Ja: Die Fristenliste und "Alle Dokumente" zeigen den Fachnamen, der nur über die Navigation Property erreichbar ist. Dazu kommen fertige Anzeigetexte. |
 | `Subject`            | `SubjectDto`           | Ja (Challenge): enthält zwei aus den Dokumenten berechnete Kennzahlen.           |
 | Auswertung           | `SubjectStatisticsDto` | War schon ein reines Datenobjekt im Ordner `Models/`, jetzt bei den DTOs.        |
+| `Document` (Bearbeiten, seit LB1) | `DocumentEditDto` | Ja: Der Bearbeiten-Dialog braucht Rohwerte (ganzer Dateipfad, Frist als Datum) statt Anzeigetexte. Dasselbe DTO bringt die Änderungen zurück in den Service. |
 
 Das Mapping geschieht manuell mit `ToDto` und `Select`, ohne AutoMapper. In K3 stand es
 in den Serviceklassen, seit K4 in `DocumentMapper` und `SubjectMapper`. Die Entities
@@ -116,22 +133,25 @@ enthalten nur noch Tabellenspalten, Navigation Properties und fachliche Regeln
 berechnet und stehen als einfache Eigenschaften im DTO. Die XAML-Bindings zeigen auf
 diese DTO-Eigenschaften.
 
-Die UI (`MainWindow`, `StatisticsWindow`, `AllDocumentsWindow`) verwendet nur noch
-DTOs. `SchulApp.Models` braucht einzig `AllDocumentsWindow` noch - für die Enums
+Die UI (`MainWindow`, `StatisticsWindow`, `AllDocumentsWindow` und seit LB1
+`EditSubjectWindow`, `EditDocumentWindow`) verwendet nur noch DTOs. `SchulApp.Models` braucht einzig `AllDocumentsWindow` noch - für die Enums
 `DocumentFilter` und `DocumentSortOrder`.
 
 ## Wer ruft wen?
 
 | Serviceklasse     | Service-Methode                                    | Aufruf in Repository (über Interface)                          |
 |-------------------|----------------------------------------------------|----------------------------------------------------------------|
-| StartupService    | Initialize()                                       | DbInitializer.Initialize(), ISubjectRepository.GetAll(), ISubjectRepository.Add(subject), IDocumentRepository.Add(document) |
+| StartupService    | Initialize()                                       | IDbInitializer.Initialize(), ISubjectRepository.GetAll(), ISubjectRepository.Add(subject), IDocumentRepository.Add(document) |
 | SubjectService    | GetAll()                                           | ISubjectRepository.GetAllWithDocuments()                       |
 | SubjectService    | Add(name, teacher)                                 | ISubjectRepository.NameExists(name), ISubjectRepository.Add(subject) |
+| SubjectService    | Update(subjectId, name, teacher) (seit LB1)        | ISubjectRepository.GetById(subjectId), ISubjectRepository.NameExists(name, subjectId), ISubjectRepository.Update(subject) |
 | SubjectService    | Delete(subjectId)                                  | ISubjectRepository.Delete(subjectId)                           |
 | DocumentService   | GetBySubject(subjectId)                            | IDocumentRepository.GetBySubject(subjectId)                    |
 | DocumentService   | GetOpenDueDates()                                  | IDocumentRepository.GetOpenDueDates()                          |
 | DocumentService   | Search(searchText, filter, sortOrder)              | IDocumentRepository.Search(searchText, filter, sortOrder)      |
 | DocumentService   | Add(title, type, filePath, dueDate, subjectId)     | IDocumentRepository.Add(document)                              |
+| DocumentService   | GetForEdit(documentId) (seit LB1)                  | IDocumentRepository.GetById(documentId)                        |
+| DocumentService   | Update(changes) (seit LB1)                         | IDocumentRepository.GetById(id), IDocumentRepository.Update(document) |
 | DocumentService   | Delete(documentId)                                 | IDocumentRepository.Delete(documentId)                         |
 | DocumentService   | ToggleSubmission(document)                         | IDocumentRepository.SetSubmitted(id, isNowSubmitted)           |
 | DocumentService   | MarkAsSubmitted(documentId)                        | IDocumentRepository.SetSubmitted(id, true)                     |

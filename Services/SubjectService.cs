@@ -11,6 +11,12 @@ namespace SchulApp.Services;
 /// </summary>
 public class SubjectService
 {
+    public const int MaxNameLength = 50;
+    public const int MaxTeacherLength = 50;
+
+    public const string MessageNameMissing = "Gib zuerst einen Fachnamen ein.";
+    public const string MessageSubjectNotFound = "Dieses Fach gibt es nicht mehr.";
+
     private readonly ISubjectRepository _repository;
 
     public SubjectService(ISubjectRepository repository)
@@ -28,24 +34,17 @@ public class SubjectService
 
     /// <summary>
     /// Creates a new subject.
-    /// Rules: the name must not be empty and must be unique.
+    /// Rules: the name must not be empty, not too long and must be unique
+    /// (regardless of upper and lower case); the teacher is optional but limited in length.
     /// </summary>
     /// <returns>The id of the new subject.</returns>
     /// <exception cref="ValidationException">If one of the rules is violated.</exception>
-    public int Add(string name, string teacher)
+    public int Add(string name, string? teacher)
     {
-        name = name.Trim();
-
-        if (name.Length == 0)
-            throw new ValidationException("Gib zuerst einen Fachnamen ein.");
-
-        if (_repository.NameExists(name))
-            throw new ValidationException($"Das Fach \"{name}\" gibt es bereits.");
-
         var subject = new Subject
         {
-            Name = name,
-            Teacher = teacher.Trim(),
+            Name = ValidateName(name, exceptId: 0),
+            Teacher = ValidateTeacher(teacher),
             CreatedAt = DateTime.Now.ToString(Subject.CreatedAtFormat)
         };
 
@@ -53,9 +52,58 @@ public class SubjectService
         return subject.Id;
     }
 
+    /// <summary>
+    /// Changes name and teacher of an existing subject. Same rules as for
+    /// <see cref="Add"/>; the subject itself does not count as a duplicate, so
+    /// "mathe" can be renamed to "Mathe".
+    /// </summary>
+    /// <exception cref="ValidationException">If a rule is violated or the subject no longer exists.</exception>
+    public void Update(int subjectId, string name, string? teacher)
+    {
+        Subject subject = _repository.GetById(subjectId)
+                          ?? throw new ValidationException(MessageSubjectNotFound);
+
+        // Check all rules first, then change the entity - so it is never half changed.
+        string validName = ValidateName(name, exceptId: subjectId);
+        string validTeacher = ValidateTeacher(teacher);
+
+        subject.Name = validName;
+        subject.Teacher = validTeacher;
+
+        _repository.Update(subject);
+    }
+
     /// <summary>Deletes a subject together with its documents.</summary>
     public void Delete(int subjectId)
     {
         _repository.Delete(subjectId);
+    }
+
+    /// <returns>The trimmed name.</returns>
+    private string ValidateName(string? name, int exceptId)
+    {
+        string trimmed = name?.Trim() ?? string.Empty;
+
+        if (trimmed.Length == 0)
+            throw new ValidationException(MessageNameMissing);
+
+        if (trimmed.Length > MaxNameLength)
+            throw new ValidationException($"Der Fachname darf höchstens {MaxNameLength} Zeichen lang sein.");
+
+        if (_repository.NameExists(trimmed, exceptId))
+            throw new ValidationException($"Das Fach \"{trimmed}\" gibt es bereits.");
+
+        return trimmed;
+    }
+
+    /// <returns>The trimmed teacher, or an empty text.</returns>
+    private static string ValidateTeacher(string? teacher)
+    {
+        string trimmed = teacher?.Trim() ?? string.Empty;
+
+        if (trimmed.Length > MaxTeacherLength)
+            throw new ValidationException($"Die Lehrperson darf höchstens {MaxTeacherLength} Zeichen lang sein.");
+
+        return trimmed;
     }
 }

@@ -18,7 +18,7 @@ Stelle heute heisst.
 | `Status(...)`, `Hinweis(...)`, `Fehler(...)` | `ZeigeStatus`, `ZeigeHinweis`, `ZeigeFehler` | `ShowStatus`, `ShowHint`, `ShowError` | Methoden sind Verben |
 | `FokusAufTitel()` | `SetzeFokusAufTitel()` | `FocusTitle()` | Methoden sind Verben |
 | `BeispieldatenAnlegen()` | `LegeBeispieldatenAn()` | `CreateSampleData()` | einheitliche Verbform |
-| `KannAblegen` | `IstAblegenMoeglich` | `IsAddEnabled` | bool beginnt mit ist/hat (is/has) |
+| `KannAblegen` | `IstAblegenMoeglich` | `IsSubmitEnabled` (bis LB1 `IsAddEnabled`) | bool beginnt mit ist/hat (is/has) |
 | `neuerStatus` | `istNeuAbgegeben` | `isNowSubmitted` | bool beginnt mit ist/hat (is/has) |
 | `DokEingabe`, `TxtDokTitel` | `Eingabemaske`, `TxtDokumentTitel` | `InputForm`, `TxtDocumentTitle` | keine Abkürzungen |
 | `prg`, `ism`, `lds` | `programmierenId`, `sicherheitId`, `datenstrukturenId` | `programmingId`, `securityId`, `dataStructuresId` | aussagekräftig, keine Abkürzungen |
@@ -102,7 +102,11 @@ Tests ausführen: Test-Explorer in Visual Studio oder `dotnet test` im Projektor
 | `SubjectMapperTests` | 4 | Initialen (zwei Wörter, ein Wort, ein Buchstabe, leer) |
 | **Total K4** | **35** | |
 | `DatabaseSettingsTests` (seit K5) | 4 | Verbindungszeichenfolge aus der Einstellungsdatei lesen |
-| **Total heute** | **39** | |
+| **Total vor LB1** | **39** | |
+
+Mit der Überarbeitung für die LB1 kamen Tests für das Bearbeiten, für die Grenzwerte der
+Eingaben, Integrationstests gegen SQLite und UI-Tests dazu: heute **109 Tests** in zwölf
+Testklassen. Die Aufteilung steht in [LB1_Uebersicht.md](LB1_Uebersicht.md), Abschnitt 4.
 
 Alle Tests folgen dem AAA-Muster; die Namen sind nach
 `Method_Scenario_ExpectedResult` aufgebaut.
@@ -114,15 +118,21 @@ Negativtests (echte Fehlerfälle) sind unter anderem:
 - `Add_EmptyName_ThrowsValidationException` (SubjectServiceTests)
 - `Add_NameAlreadyExists_ThrowsValidationException` (SubjectServiceTests)
 - `Add_EmptyTitle_ThrowsValidationException` (DocumentServiceTests)
-- `MarkAsSubmitted_NonExistingDocument_ChangesNothing` (DocumentServiceTests)
+- `MarkAsSubmitted_NonExistingDocument_ThrowsAndChangesNothing` (DocumentServiceTests; bis LB1
+  `…_ChangesNothing`, seither meldet der Service einen fehlenden Eintrag als Hinweis)
 
-Stand der Prüfung: `dotnet test` mit .NET 10 ergibt 39 von 39 Tests grün.
+Stand der Prüfung: `dotnet test` mit .NET 10 ergab am Ende von K5 39 von 39 Tests grün.
+Seit LB1 läuft jeder Push durch GitHub Actions auf Windows: 109 von 109 Tests grün.
 
 ## Vertiefung: Fake-Repositories
 
 `SchulApp.Tests/Fakes/FakeSubjectRepository.cs` und `FakeDocumentRepository.cs`
 implementieren `ISubjectRepository` bzw. `IDocumentRepository` mit einer `List<T>` im
-Speicher. Alle Service-Tests verwenden diese Fakes - kein Test spricht eine Datenbank an.
+Speicher. Alle Service-Tests verwenden diese Fakes - kein Service-Test spricht eine
+Datenbank an. Seit LB1 gibt es zusätzlich Integrationstests gegen SQLite im Arbeitsspeicher:
+Ein Fake prüft nur, was er nachbildet. Der Fake verglich Fachnamen zum Beispiel mit
+`OrdinalIgnoreCase`, SQLite mit `NOCASE` nur für A-Z - die Service-Tests waren grün,
+die App verhielt sich bei Umlauten trotzdem anders.
 
 **Wäre das ohne das Interface aus K3 möglich gewesen?** Nein. Vor K3 erzeugten die
 Services ihre DataAccess-Klasse selbst (damals `new FachDataAccess()`), und diese öffnete
@@ -135,7 +145,7 @@ Interface erhalten, kann der Test eine andere Implementierung einsetzen.
 - Methode mit mehreren Fallunterscheidungen: `DocumentMapper.GetRemainingText` hat sechs
   Fälle (ohne Frist, mehrere Tage überfällig, 1 Tag überfällig, heute, morgen, in
   mehreren Tagen) - pro Fall ein eigener Test in `DocumentMapperTests`.
-- Anzahl Tests im Projekt: **35** am Ende von K4, heute **39**.
+- Anzahl Tests im Projekt: **35** am Ende von K4, **39** am Ende von K5, **109** seit LB1.
 - Code Coverage, gemessen am 03.12.2026 mit `dotnet-coverage` über `dotnet test`
   (Zeilenabdeckung, ohne generierten Code und Migrations):
 
@@ -147,6 +157,10 @@ Interface erhalten, kann der Test eine andere Implementierung einsetzen.
   | `DataAccess/` | 20 von 398 | 5 % |
   | Fenster, `App`, `Controls/` | 0 von 708 | 0 % |
   | **Gesamt** | **430 von 1600** | **27 %** |
+
+  Seit LB1 misst die CI die Abdeckung bei jedem Push (jede Codezeile einmal gezählt, darum
+  andere Zeilenzahlen): `Services/` 100 %, `DataAccess/` 97 %, Fenster 40 %, gesamt 71 %
+  (vor LB1 mit derselben Messung: 81 %, 6 %, 0 %, 26 %).
 
   Die Zahlen bestätigen die Einschätzung: Regeln, Mapper und Services sind gut abgedeckt.
   Die echten Repository-Klassen sprechen mit der Datenbank und werden in den Tests durch

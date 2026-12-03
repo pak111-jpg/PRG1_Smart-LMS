@@ -1,3 +1,4 @@
+using System.Globalization;
 using SchulApp.DataAccess;
 using SchulApp.Dtos;
 using SchulApp.Models;
@@ -5,12 +6,22 @@ using SchulApp.Models;
 namespace SchulApp.Services;
 
 /// <summary>
-/// Business logic around documents: filing, the due date overview and the core
-/// process "mark as submitted". Knows only the interface IDocumentRepository from
-/// the data access layer; the mapping to DTOs is done by the DocumentMapper.
+/// Business logic around documents: filing, editing, the due date overview and the
+/// core process "mark as submitted". Knows only the interface IDocumentRepository
+/// from the data access layer; the mapping to DTOs is done by the DocumentMapper.
 /// </summary>
 public class DocumentService
 {
+    public const int MaxTitleLength = 120;
+    public const int MaxFilePathLength = 260;
+
+    public const string MessageTitleMissing = "Gib einen Titel für das Dokument ein.";
+    public const string MessageDocumentNotFound = "Dieses Dokument gibt es nicht mehr.";
+
+    /// <summary>Plausible range for a due date - catches typos such as the year 2206.</summary>
+    public static readonly DateTime EarliestDueDate = new(2000, 1, 1);
+    public static readonly DateTime LatestDueDate = new(2099, 12, 31);
+
     private readonly IDocumentRepository _repository;
 
     public DocumentService(IDocumentRepository repository)
@@ -57,28 +68,57 @@ public class DocumentService
 
     /// <summary>
     /// Files a new, open document in a subject.
-    /// Rules: the title must not be empty; without a type the default type applies.
+    /// Rules: the title must not be empty or too long; without a type the default
+    /// type applies, an unknown type is rejected; the due date is optional but must
+    /// be plausible; the file path is optional but limited in length.
     /// </summary>
     /// <returns>The saved document.</returns>
-    /// <exception cref="ValidationException">If the title is empty.</exception>
+    /// <exception cref="ValidationException">If one of the rules is violated.</exception>
     public DocumentDto Add(string title, string? type, string? filePath, DateTime? dueDate, int subjectId)
     {
-        title = title.Trim();
-
-        if (title.Length == 0)
-            throw new ValidationException("Gib einen Titel für das Dokument ein.");
-
         var document = new Document
         {
-            Title = title,
-            Type = string.IsNullOrWhiteSpace(type) ? DocumentTypes.Default : type.Trim(),
-            FilePath = filePath?.Trim(),
-            DueDate = dueDate?.ToString(Document.DueDateFormat),
+            Title = ValidateTitle(title),
+            Type = ValidateType(type),
+            FilePath = ValidateFilePath(filePath),
+            DueDate = ToStorageFormat(ValidateDueDate(dueDate)),
             IsSubmitted = false,
             SubjectId = subjectId
         };
 
         _repository.Add(document);
+        return DocumentMapper.ToDto(document, DateTime.Today);
+    }
+
+    /// <summary>The current values of a document for the edit dialog.</summary>
+    /// <exception cref="ValidationException">If the document no longer exists.</exception>
+    public DocumentEditDto GetForEdit(int documentId)
+    {
+        return DocumentMapper.ToEditDto(LoadExisting(documentId));
+    }
+
+    /// <summary>
+    /// Saves the changes from the edit dialog. Same rules as for <see cref="Add"/>;
+    /// status and subject stay as they are.
+    /// </summary>
+    /// <returns>The saved document.</returns>
+    /// <exception cref="ValidationException">If a rule is violated or the document no longer exists.</exception>
+    public DocumentDto Update(DocumentEditDto changes)
+    {
+        Document document = LoadExisting(changes.Id);
+
+        // Check all rules first, then change the entity - so it is never half changed.
+        string title = ValidateTitle(changes.Title);
+        string type = ValidateType(changes.Type);
+        string? filePath = ValidateFilePath(changes.FilePath);
+        string? dueDate = ToStorageFormat(ValidateDueDate(changes.DueDate));
+
+        document.Title = title;
+        document.Type = type;
+        document.FilePath = filePath;
+        document.DueDate = dueDate;
+
+        _repository.Update(document);
         return DocumentMapper.ToDto(document, DateTime.Today);
     }
 
@@ -89,17 +129,86 @@ public class DocumentService
 
     /// <summary>Core process: toggles the submission status of a document.</summary>
     /// <returns>The new status: true = submitted.</returns>
+    /// <exception cref="ValidationException">If the document no longer exists.</exception>
     public bool ToggleSubmission(DocumentDto document)
     {
         bool isNowSubmitted = !document.IsSubmitted;
-        _repository.SetSubmitted(document.Id, isNowSubmitted);
+        SetSubmitted(document.Id, isNowSubmitted);
         return isNowSubmitted;
     }
 
     /// <summary>Marks a document as submitted - it thereby drops out of the due date overview.</summary>
+    /// <exception cref="ValidationException">If the document no longer exists.</exception>
     public void MarkAsSubmitted(int documentId)
     {
-        _repository.SetSubmitted(documentId, true);
+        SetSubmitted(documentId, true);
+    }
+
+    private void SetSubmitted(int documentId, bool isSubmitted)
+    {
+        if (!_repository.SetSubmitted(documentId, isSubmitted))
+            throw new ValidationException(MessageDocumentNotFound);
+    }
+
+    private Document LoadExisting(int documentId)
+    {
+        return _repository.GetById(documentId)
+               ?? throw new ValidationException(MessageDocumentNotFound);
+    }
+
+    /// <returns>The trimmed title.</returns>
+    private static string ValidateTitle(string? title)
+    {
+        string trimmed = title?.Trim() ?? string.Empty;
+
+        if (trimmed.Length == 0)
+            throw new ValidationException(MessageTitleMissing);
+
+        if (trimmed.Length > MaxTitleLength)
+            throw new ValidationException($"Der Titel darf höchstens {MaxTitleLength} Zeichen lang sein.");
+
+        return trimmed;
+    }
+
+    /// <returns>The type, or the default type if none was given.</returns>
+    private static string ValidateType(string? type)
+    {
+        if (string.IsNullOrWhiteSpace(type)) return DocumentTypes.Default;
+
+        string trimmed = type.Trim();
+        if (!DocumentTypes.All.Contains(trimmed))
+            throw new ValidationException($"Den Typ \"{trimmed}\" gibt es nicht. Wähle einen Typ aus der Liste.");
+
+        return trimmed;
+    }
+
+    /// <returns>The trimmed path, or null if no file is linked.</returns>
+    private static string? ValidateFilePath(string? filePath)
+    {
+        if (string.IsNullOrWhiteSpace(filePath)) return null;
+
+        string trimmed = filePath.Trim();
+        if (trimmed.Length > MaxFilePathLength)
+            throw new ValidationException($"Der Dateipfad darf höchstens {MaxFilePathLength} Zeichen lang sein.");
+
+        return trimmed;
+    }
+
+    private static DateTime? ValidateDueDate(DateTime? dueDate)
+    {
+        if (!dueDate.HasValue) return null;
+
+        DateTime date = dueDate.Value.Date;
+        if (date < EarliestDueDate || date > LatestDueDate)
+            throw new ValidationException(
+                $"Die Frist muss zwischen {EarliestDueDate.Year} und {LatestDueDate.Year} liegen.");
+
+        return date;
+    }
+
+    private static string? ToStorageFormat(DateTime? dueDate)
+    {
+        return dueDate?.ToString(Document.DueDateFormat, CultureInfo.InvariantCulture);
     }
 
     private static List<DocumentDto> ToDtos(List<Document> documents)

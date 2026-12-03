@@ -60,10 +60,12 @@
                     </MenuItem>
                     <MenuItem Header="_Fach">
                         <MenuItem Header="_Neues Fach" Click="MnuNewSubject_Click"/>
+                        <MenuItem Header="Fach _bearbeiten…" Click="BtnEditSubject_Click"/>
                         <MenuItem Header="Fach _löschen" Click="BtnDeleteSubject_Click"/>
                     </MenuItem>
                     <MenuItem Header="D_okument">
                         <MenuItem Header="_Neues Dokument" Click="MnuNewDocument_Click"/>
+                        <MenuItem Header="Ausgewähltes Dokument _bearbeiten…" Click="MnuEditDocument_Click"/>
                         <MenuItem Header="_Alle Dokumente…" Click="MnuAllDocuments_Click"/>
                     </MenuItem>
                     <MenuItem Header="_Auswertung">
@@ -194,14 +196,18 @@
                             <TextBox x:Name="TxtNewTeacher" Style="{StaticResource Field}"
                                      KeyDown="TxtNewSubject_KeyDown"/>
 
-                            <Grid Margin="0,14,0,0">
+                            <Button x:Name="BtnAddSubject" Content="Fach anlegen" Margin="0,14,0,0"
+                                    Style="{StaticResource ButtonPrimary}" Click="BtnAddSubject_Click"/>
+
+                            <!-- Edit and delete refer to the subject selected in the list -->
+                            <Grid Margin="0,8,0,0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="8"/>
-                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
-                                <Button x:Name="BtnAddSubject" Grid.Column="0" Content="Fach anlegen"
-                                        Style="{StaticResource ButtonPrimary}" Click="BtnAddSubject_Click"/>
+                                <Button x:Name="BtnEditSubject" Grid.Column="0" Content="Bearbeiten"
+                                        Style="{StaticResource ButtonSecondary}" Click="BtnEditSubject_Click"/>
                                 <Button x:Name="BtnDeleteSubject" Grid.Column="2" Content="Löschen"
                                         Style="{StaticResource ButtonSecondary}" Click="BtnDeleteSubject_Click"/>
                             </Grid>
@@ -278,7 +284,7 @@
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
 
-                                    <DataGridTextColumn Header="TYP" Width="120" Binding="{Binding Type}"/>
+                                    <DataGridTextColumn Header="TYP" Width="100" Binding="{Binding Type}"/>
 
                                     <DataGridTemplateColumn Header="FRIST" Width="140">
                                         <DataGridTemplateColumn.CellTemplate>
@@ -292,7 +298,7 @@
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
 
-                                    <DataGridTemplateColumn Header="STATUS" Width="110">
+                                    <DataGridTemplateColumn Header="STATUS" Width="100">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <TextBlock Text="{Binding StatusText}" FontSize="12.5"
@@ -301,7 +307,7 @@
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
 
-                                    <DataGridTemplateColumn Header="AKTION" Width="200">
+                                    <DataGridTemplateColumn Header="AKTION" Width="270">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -318,6 +324,9 @@
                                                             </Style>
                                                         </Button.Style>
                                                     </Button>
+                                                    <Button Content="Bearbeiten" Style="{StaticResource ButtonMini}"
+                                                            Margin="0,0,6,0"
+                                                            Click="BtnEditDocument_Click"/>
                                                     <Button Content="Löschen" Style="{StaticResource ButtonMini}"
                                                             Foreground="#FF9AA0B0"
                                                             Click="BtnDeleteDocument_Click"/>
@@ -338,7 +347,7 @@
 
                         <!-- Input form as a user control -->
                         <controls:DocumentInput x:Name="InputForm" Grid.Row="2" Margin="0,14,0,0"
-                                                  AddRequested="InputForm_AddRequested"/>
+                                                  SubmitRequested="InputForm_SubmitRequested"/>
                     </Grid>
                 </Border>
 

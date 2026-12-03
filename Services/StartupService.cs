@@ -5,22 +5,26 @@ namespace SchulApp.Services;
 
 /// <summary>
 /// Workflow at program start: prepare the database and create sample data on the
-/// very first start. The UI only calls Initialize().
+/// very first start. The UI only calls Initialize(). Like the other services it only
+/// knows interfaces from the data access layer.
 /// </summary>
 public class StartupService
 {
+    private readonly IDbInitializer _dbInitializer;
     private readonly ISubjectRepository _subjectRepository;
     private readonly IDocumentRepository _documentRepository;
 
-    public StartupService(ISubjectRepository subjectRepository, IDocumentRepository documentRepository)
+    public StartupService(IDbInitializer dbInitializer, ISubjectRepository subjectRepository,
+        IDocumentRepository documentRepository)
     {
+        _dbInitializer = dbInitializer;
         _subjectRepository = subjectRepository;
         _documentRepository = documentRepository;
     }
 
     public void Initialize()
     {
-        DbInitializer.Initialize();
+        _dbInitializer.Initialize();
         CreateSampleData();
     }
 

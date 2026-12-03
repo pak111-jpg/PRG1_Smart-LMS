@@ -18,5 +18,6 @@ public interface IDocumentRepository : IRepository<Document>
     List<Document> Search(string searchText, DocumentFilter filter, DocumentSortOrder sortOrder);
 
     /// <summary>Core of the workflow: sets the submission status of a document.</summary>
-    void SetSubmitted(int id, bool isSubmitted);
+    /// <returns>false if there is no document with this id.</returns>
+    bool SetSubmitted(int id, bool isSubmitted);
 }

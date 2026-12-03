@@ -9,11 +9,16 @@ namespace SchulApp.DataAccess;
 /// </summary>
 public class SubjectRepository : Repository<Subject>, ISubjectRepository
 {
+    public SubjectRepository(IDbContextFactory<AppDbContext> contextFactory) : base(contextFactory)
+    {
+    }
+
     /// <summary>All subjects, alphabetically.</summary>
     public override List<Subject> GetAll()
     {
-        using var context = new AppDbContext();
+        using var context = CreateContext();
         return context.Subjects
+            .AsNoTracking()
             .OrderBy(subject => subject.Name)
             .ToList();
     }
@@ -24,19 +29,29 @@ public class SubjectRepository : Repository<Subject>, ISubjectRepository
     /// </summary>
     public List<Subject> GetAllWithDocuments()
     {
-        using var context = new AppDbContext();
+        using var context = CreateContext();
         return context.Subjects
+            .AsNoTracking()
             .Include(subject => subject.Documents)
             .OrderBy(subject => subject.Name)
             .ToList();
     }
 
+    /// <summary>
+    /// The collation NOCASE in SQLite ignores upper and lower case only for A-Z:
+    /// "FRANZÖSISCH" would not count as the same name as "Französisch". The names
+    /// are therefore compared in memory - one small query over a short list.
+    /// </summary>
     public bool NameExists(string name, int exceptId = 0)
     {
         name = name.Trim();
 
-        using var context = new AppDbContext();
-        return context.Subjects.Any(subject => subject.Name == name && subject.Id != exceptId);
+        using var context = CreateContext();
+        return context.Subjects
+            .Where(subject => subject.Id != exceptId)
+            .Select(subject => subject.Name)
+            .AsEnumerable()
+            .Any(existingName => string.Equals(existingName, name, StringComparison.OrdinalIgnoreCase));
     }
 
     public override void Add(Subject entity)
