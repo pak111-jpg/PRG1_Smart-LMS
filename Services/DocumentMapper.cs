@@ -36,6 +36,19 @@ public static class DocumentMapper
         };
     }
 
+    /// <summary>The raw, editable values for the edit dialog - no display texts.</summary>
+    public static DocumentEditDto ToEditDto(Document document)
+    {
+        return new DocumentEditDto
+        {
+            Id = document.Id,
+            Title = document.Title,
+            Type = document.Type,
+            FilePath = document.FilePath,
+            DueDate = document.DueDateAsDate
+        };
+    }
+
     /// <summary>
     /// Remaining time until the due date in plain text, e.g. "in 3 Tagen" or
     /// "2 Tage überfällig". An empty text without a due date.

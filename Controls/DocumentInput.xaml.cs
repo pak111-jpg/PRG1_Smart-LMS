@@ -6,14 +6,15 @@ using Microsoft.Win32;
 namespace SchulApp.Controls;
 
 /// <summary>
-/// User control with the input form for a new document (entity 2).
+/// User control with the input form for a document (entity 2). Used twice: in the
+/// main window to file a new document and in the edit dialog to change one.
 /// Contains UI logic only: saving is done by the window, which reacts to the
-/// <see cref="AddRequested"/> event and reads the inputs through the properties.
+/// <see cref="SubmitRequested"/> event and reads the inputs through the properties.
 /// </summary>
 public partial class DocumentInput : UserControl
 {
-    /// <summary>Raised when "Dokument ablegen" was clicked or Enter was pressed.</summary>
-    public event EventHandler? AddRequested;
+    /// <summary>Raised when the button was clicked or Enter was pressed in the title.</summary>
+    public event EventHandler? SubmitRequested;
 
     public DocumentInput()
     {
@@ -29,10 +30,17 @@ public partial class DocumentInput : UserControl
     public DateTime? DueDate => DpDueDate.SelectedDate;
 
     /// <summary>Without a selected subject nothing can be filed.</summary>
-    public bool IsAddEnabled
+    public bool IsSubmitEnabled
     {
-        get => BtnAddDocument.IsEnabled;
-        set => BtnAddDocument.IsEnabled = value;
+        get => BtnSubmit.IsEnabled;
+        set => BtnSubmit.IsEnabled = value;
+    }
+
+    /// <summary>Label of the button: "Dokument ablegen" in the main window, "Speichern" in the edit dialog.</summary>
+    public string SubmitText
+    {
+        get => BtnSubmit.Content as string ?? string.Empty;
+        set => BtnSubmit.Content = value;
     }
 
     /// <summary>Fills the type selection and preselects the first entry.</summary>
@@ -40,6 +48,15 @@ public partial class DocumentInput : UserControl
     {
         CmbType.ItemsSource = types;
         CmbType.SelectedIndex = 0;
+    }
+
+    /// <summary>Shows existing values - used by the edit dialog. Call <see cref="SetTypes"/> first.</summary>
+    public void ShowValues(string title, string type, string? filePath, DateTime? dueDate)
+    {
+        TxtDocumentTitle.Text = title;
+        CmbType.SelectedItem = type;
+        TxtFilePath.Text = filePath ?? string.Empty;
+        DpDueDate.SelectedDate = dueDate;
     }
 
     /// <summary>Clears the form after saving; the type stays for the next input.</summary>
@@ -55,15 +72,26 @@ public partial class DocumentInput : UserControl
         TxtDocumentTitle.Focus();
     }
 
-    private void BtnAddDocument_Click(object sender, RoutedEventArgs e)
+    private void BtnSubmit_Click(object sender, RoutedEventArgs e)
     {
-        AddRequested?.Invoke(this, EventArgs.Empty);
+        SubmitRequested?.Invoke(this, EventArgs.Empty);
     }
 
     private void TxtDocumentTitle_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter && IsAddEnabled)
-            AddRequested?.Invoke(this, EventArgs.Empty);
+        if (e.Key == Key.Enter && IsSubmitEnabled)
+            SubmitRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// A typed date that the DatePicker cannot read (e.g. "31.02.2026") would
+    /// otherwise be dropped without a word and the document saved without a due date.
+    /// </summary>
+    private void DpDueDate_DateValidationError(object? sender, DatePickerDateValidationErrorEventArgs e)
+    {
+        MessageBox.Show(
+            $"\"{e.Text}\" ist kein gültiges Datum. Bitte wähle die Frist im Kalender oder schreibe sie als TT.MM.JJJJ.",
+            "Hinweis", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void BtnChooseFile_Click(object sender, RoutedEventArgs e)

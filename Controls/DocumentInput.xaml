@@ -2,8 +2,9 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Input form for entity 2 (Document). The styles come from App.xaml so the
-         user control looks the same in every window. -->
+    <!-- Input form for entity 2 (Document), used in the main window and in the edit
+         dialog. The styles come from App.xaml so the user control looks the same in
+         every window. -->
     <Border Background="{StaticResource Fill}" CornerRadius="12"
             Padding="14">
         <StackPanel>
@@ -36,7 +37,8 @@
                     <Border Style="{StaticResource FieldFrame}">
                         <DatePicker x:Name="DpDueDate" BorderThickness="0"
                                     Background="Transparent" FontSize="13"
-                                    VerticalContentAlignment="Center"/>
+                                    VerticalContentAlignment="Center"
+                                    DateValidationError="DpDueDate_DateValidationError"/>
                     </Border>
                 </StackPanel>
             </Grid>
@@ -59,10 +61,10 @@
                         Style="{StaticResource ButtonSecondary}" VerticalAlignment="Bottom"
                         Click="BtnChooseFile_Click"/>
 
-                <Button x:Name="BtnAddDocument" Grid.Column="4"
+                <Button x:Name="BtnSubmit" Grid.Column="4"
                         Content="Dokument ablegen"
                         Style="{StaticResource ButtonPrimary}" VerticalAlignment="Bottom"
-                        Click="BtnAddDocument_Click"/>
+                        Click="BtnSubmit_Click"/>
             </Grid>
         </StackPanel>
     </Border>
