@@ -49,7 +49,7 @@ In K4 noch offen, mit der Umstellung auf Englisch erledigt:
 |------|-----------|-------|
 | `"yyyy-MM-dd"` | DocumentService, StartupService, DocumentRepository (3x) | `Document.DueDateFormat` |
 | `"yyyy-MM-dd HH:mm:ss"` | SubjectService, SubjectRepository (2x) | `Subject.CreatedAtFormat` |
-| `"Auftrag"`, `"Prüfung"`, `"Notizen"`, `"Skript"`, `"Projekt"` | XAML der Eingabemaske, DocumentService, StartupService | Klasse `DocumentTypes` (inkl. `Default` und `All`); die ComboBox wird daraus gefüllt |
+| `"Auftrag"`, `"Prüfung"`, `"Notizen"`, `"Skript"`, `"Projekt"` | XAML der Eingabemaske, DocumentService, StartupService | Klasse `DocumentTypes` (inkl. `Default` und `All`); die ComboBox wird daraus gefüllt. Seit dem 03.12.2026 gibt es nur noch "Auftrag" und "Prüfung" |
 | `"–"` | DocumentService, StatisticsService | `DisplayTexts.NoValue` |
 | `"✓"`, `"○"`, `"Abgegeben"`, `"Offen"`, `"dd.MM.yyyy"` | Mapping im DocumentService | Konstanten in `DocumentMapper` |
 | `"Keine Lehrperson"`, `"?"`, `2` (Anzahl Initialen) | Mapping im SubjectService | Konstanten in `SubjectMapper` |
@@ -105,7 +105,7 @@ Tests ausführen: Test-Explorer in Visual Studio oder `dotnet test` im Projektor
 | **Total vor LB1** | **39** | |
 
 Mit der Überarbeitung für die LB1 kamen Tests für das Bearbeiten und für die Grenzwerte
-der Eingaben dazu: heute **75 Unit Tests** in acht Testklassen. Die Aufteilung steht in [LB1_Uebersicht.md](LB1_Uebersicht.md), Abschnitt 4.
+der Eingaben dazu: heute **83 Unit Tests** in acht Testklassen.
 
 Alle Tests folgen dem AAA-Muster; die Namen sind nach
 `Method_Scenario_ExpectedResult` aufgebaut.
@@ -121,7 +121,7 @@ Negativtests (echte Fehlerfälle) sind unter anderem:
   `…_ChangesNothing`, seither meldet der Service einen fehlenden Eintrag als Hinweis)
 
 Stand der Prüfung: `dotnet test` mit .NET 10 ergab am Ende von K5 39 von 39 Tests grün.
-Stand 03.12.2026: 75 von 75 Tests grün.
+Stand 03.12.2026: 83 von 83 Tests grün.
 
 ## Vertiefung: Fake-Repositories
 
@@ -146,7 +146,7 @@ Interface erhalten, kann der Test eine andere Implementierung einsetzen.
 - Methode mit mehreren Fallunterscheidungen: `DocumentMapper.GetRemainingText` hat sechs
   Fälle (ohne Frist, mehrere Tage überfällig, 1 Tag überfällig, heute, morgen, in
   mehreren Tagen) - pro Fall ein eigener Test in `DocumentMapperTests`.
-- Anzahl Tests im Projekt: **35** am Ende von K4, **39** am Ende von K5, **75** seit LB1.
+- Anzahl Tests im Projekt: **35** am Ende von K4, **39** am Ende von K5, **83** seit LB1.
 - Code Coverage, gemessen am 03.12.2026 mit `dotnet-coverage` über `dotnet test`
   (Zeilenabdeckung, ohne generierten Code und Migrations):
 

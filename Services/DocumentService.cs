@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO;
 using SchulApp.DataAccess;
 using SchulApp.Dtos;
 using SchulApp.Models;
@@ -17,6 +18,7 @@ public class DocumentService
 
     public const string MessageTitleMissing = "Gib einen Titel für das Dokument ein.";
     public const string MessageDocumentNotFound = "Dieses Dokument gibt es nicht mehr.";
+    public const string MessageNoFileLinked = "Zu diesem Dokument ist keine Datei abgelegt.";
 
     /// <summary>Plausible range for a due date - catches typos such as the year 2206.</summary>
     public static readonly DateTime EarliestDueDate = new(2000, 1, 1);
@@ -125,6 +127,27 @@ public class DocumentService
     public void Delete(int documentId)
     {
         _repository.Delete(documentId);
+    }
+
+    /// <summary>
+    /// The full path of the linked file, checked so that the UI can open it. The
+    /// path is deliberately not part of the DocumentDto; the UI asks for it only
+    /// when the user wants to open the file.
+    /// </summary>
+    /// <exception cref="ValidationException">
+    /// If the document no longer exists, has no file linked or the file is not there anymore.
+    /// </exception>
+    public string GetFilePathToOpen(int documentId)
+    {
+        string? filePath = LoadExisting(documentId).FilePath;
+
+        if (string.IsNullOrWhiteSpace(filePath))
+            throw new ValidationException(MessageNoFileLinked);
+
+        if (!File.Exists(filePath))
+            throw new ValidationException($"Die Datei \"{filePath}\" wurde nicht gefunden. Wurde sie verschoben oder gelöscht?");
+
+        return filePath;
     }
 
     /// <summary>Core process: toggles the submission status of a document.</summary>

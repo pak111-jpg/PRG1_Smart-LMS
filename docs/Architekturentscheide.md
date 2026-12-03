@@ -163,9 +163,7 @@ A6 bis A8 kamen mit der Überarbeitung für die LB1 dazu.
   oder eine zweite Spalte mit dem normalisierten Namen führen (Anzeige bliebe wie
   eingegeben, dafür zwei Spalten, die zusammenpassen müssen).
 - **Folgen:** Fachnamen werden überall gross angezeigt ("MATHE"). Bestehende Datenbanken
-  stellt die Migration `UniqueUppercaseSubjectName` um. Weil `upper()` in SQLite nur a-z
-  umwandelt, ersetzt sie Umlaute und Akzentbuchstaben einzeln. Gäbe es danach zwei Fächer
-  mit demselben Namen, behält das ältere den Namen und das andere bekommt seine Id
-  angehängt - es wird nichts gelöscht. Die Regel im Service ist mit Unit Tests abgesichert
-  (`SubjectServiceTests`); die Migration wurde am 03.12.2026 von Hand auf einer Kopie der
-  Datenbank geprüft.
+  stellte zuerst die Migration `UniqueUppercaseSubjectName` um; sie wurde am 03.12.2026
+  zusammen mit den anderen Migrations entfernt, weil wir mit einer leeren Datenbank neu
+  anfangen. Den eindeutigen Index legt jetzt `InitialCreate` an. Die Regel im Service ist
+  mit Unit Tests abgesichert (`SubjectServiceTests`).

@@ -19,6 +19,9 @@ public class DocumentDto
     /// <summary>File name without path, or a placeholder.</summary>
     public string FileDisplay { get; set; } = string.Empty;
 
+    /// <summary>True if a file is linked - only then the file can be opened.</summary>
+    public bool HasFile { get; set; }
+
     public bool HasDueDate { get; set; }
 
     /// <summary>Due date as "dd.MM.yyyy", or a placeholder.</summary>

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -267,6 +268,47 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             ShowError("Der Status konnte nicht geändert werden.", ex);
+        }
+    }
+
+    private void BtnOpenFile_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is DocumentDto document)
+            OpenFile(document);
+    }
+
+    private void MnuOpenFile_Click(object sender, RoutedEventArgs e)
+    {
+        if (GrdDocuments.SelectedItem is not DocumentDto document)
+        {
+            ShowHint("Wähle zuerst in der Tabelle ein Dokument aus.");
+            return;
+        }
+
+        OpenFile(document);
+    }
+
+    /// <summary>
+    /// Opens the linked file with the program that Windows uses for this file type.
+    /// The service returns the checked path; a missing file is a hint, not an error.
+    /// </summary>
+    private void OpenFile(DocumentDto document)
+    {
+        try
+        {
+            string filePath = _documentService.GetFilePathToOpen(document.Id);
+
+            // UseShellExecute: Windows chooses the program, like a double click in the Explorer.
+            Process.Start(new ProcessStartInfo(filePath) { UseShellExecute = true });
+            ShowStatus($"\"{document.FileDisplay}\" geöffnet.");
+        }
+        catch (ValidationException ex)
+        {
+            ShowHint(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            ShowError("Die Datei konnte nicht geöffnet werden.", ex);
         }
     }
 
