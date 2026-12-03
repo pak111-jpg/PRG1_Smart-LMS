@@ -21,7 +21,7 @@ public class Document
     public bool IsSubmitted { get; set; }
     public int SubjectId { get; set; }
 
-    /// <summary>Navigation property to the 1 side. Only filled when loaded with Include().</summary>
+    /// <summary>Navigation property to the 1 side. Only filled where the repository assigns it (due date list and search).</summary>
     public Subject? Subject { get; set; }
 
     /// <summary>The due date as a date - null if no (valid) due date is set.</summary>

@@ -61,18 +61,11 @@
                     <DataGridTextColumn Header="ABGEGEBEN" Width="95" Binding="{Binding Submitted}"/>
                     <DataGridTextColumn Header="OFFEN" Width="70" Binding="{Binding Open}"/>
                     <DataGridTextColumn Header="ÜBERFÄLLIG" Width="95" Binding="{Binding Overdue}"/>
-                    <DataGridTemplateColumn Header="FORTSCHRITT" Width="170">
+                    <DataGridTemplateColumn Header="ABGEGEBEN IN %" Width="120">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <ProgressBar Width="90" Height="6" Minimum="0" Maximum="100"
-                                                 Value="{Binding SubmittedPercent, Mode=OneWay}"
-                                                 BorderThickness="0"
-                                                 Background="{StaticResource Line}"
-                                                 Foreground="{StaticResource Green}"/>
-                                    <TextBlock Text="{Binding PercentDisplay}" Margin="10,0,0,0"
-                                               FontSize="12" Foreground="{StaticResource TextMuted}"/>
-                                </StackPanel>
+                                <TextBlock Text="{Binding PercentDisplay}" VerticalAlignment="Center"
+                                           FontSize="12" Foreground="{StaticResource TextMuted}"/>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>

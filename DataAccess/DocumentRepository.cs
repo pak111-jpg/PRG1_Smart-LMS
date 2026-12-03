@@ -5,22 +5,33 @@ namespace SchulApp.DataAccess;
 
 /// <summary>
 /// Repository for the Document table including the due date overview, the search
-/// and the workflow "mark as submitted". GetAll, GetById and Delete come unchanged
-/// from the base class Repository.
+/// and the workflow "mark as submitted". Every method creates its own short-lived
+/// context and disposes it with using.
 /// </summary>
-public class DocumentRepository : Repository<Document>, IDocumentRepository
+public class DocumentRepository : IDocumentRepository
 {
     /// <summary>Escape character for LIKE, so % and _ in the search text count as normal characters.</summary>
     public const string LikeEscapeCharacter = "\\";
 
+    public List<Document> GetAll()
+    {
+        using var context = new AppDbContext();
+        return context.Documents.AsNoTracking().ToList();
+    }
+
+    public Document? GetById(int id)
+    {
+        using var context = new AppDbContext();
+        return context.Documents.Find(id);
+    }
+
     /// <summary>
-    /// The documents of one subject, without Include(): the subject is already known
-    /// to the caller, a JOIN would only make the query bigger. Lazy loading is not
-    /// enabled, so Document.Subject simply stays empty - no hidden extra queries.
+    /// The documents of one subject. The subject is already known to the caller, so
+    /// Document.Subject stays empty here.
     /// </summary>
     public List<Document> GetBySubject(int subjectId)
     {
-        using var context = CreateContext();
+        using var context = new AppDbContext();
 
         var openFirst = context.Documents
             .AsNoTracking()
@@ -31,18 +42,21 @@ public class DocumentRepository : Repository<Document>, IDocumentRepository
     }
 
     /// <summary>
-    /// Due date overview. Include() loads the related subject in the same query
-    /// (JOIN across the 1:N relationship) - this fills Document.Subject.
+    /// Due date overview. The list shows the subject name, so the subjects are
+    /// assigned to the documents afterwards (see <see cref="AssignSubjects"/>).
     /// </summary>
     public List<Document> GetOpenDueDates()
     {
-        using var context = CreateContext();
-        return context.Documents
+        using var context = new AppDbContext();
+
+        List<Document> documents = context.Documents
             .AsNoTracking()
-            .Include(document => document.Subject)
             .Where(document => !document.IsSubmitted && document.DueDate != null && document.DueDate != "")
             .OrderBy(document => document.DueDate)
             .ToList();
+
+        AssignSubjects(context, documents);
+        return documents;
     }
 
     /// <summary>
@@ -51,28 +65,67 @@ public class DocumentRepository : Repository<Document>, IDocumentRepository
     /// </summary>
     public List<Document> Search(string searchText, DocumentFilter filter, DocumentSortOrder sortOrder)
     {
-        using var context = CreateContext();
+        using var context = new AppDbContext();
 
-        IQueryable<Document> query = context.Documents
-            .AsNoTracking()
-            .Include(document => document.Subject);
+        IQueryable<Document> query = context.Documents.AsNoTracking();
         query = FilterByTitle(query, searchText);
         query = FilterByStatus(query, filter);
         query = Sort(query, sortOrder);
 
-        return query.ToList();
+        List<Document> documents = query.ToList();
+        AssignSubjects(context, documents);
+        return documents;
     }
 
-    public override void Add(Document entity)
+    /// <summary>
+    /// Fills Document.Subject for the given documents: loads all subjects with one
+    /// more query and assigns them through SubjectId. Lazy loading is not enabled,
+    /// so without this step Document.Subject would stay empty.
+    /// </summary>
+    private static void AssignSubjects(AppDbContext context, List<Document> documents)
     {
-        Normalize(entity);
-        base.Add(entity);
+        Dictionary<int, Subject> subjects = context.Subjects
+            .AsNoTracking()
+            .ToDictionary(subject => subject.Id);
+
+        foreach (Document document in documents)
+        {
+            if (subjects.TryGetValue(document.SubjectId, out Subject? subject))
+                document.Subject = subject;
+        }
     }
 
-    public override void Update(Document entity)
+    public void Add(Document entity)
     {
         Normalize(entity);
-        base.Update(entity);
+
+        using var context = new AppDbContext();
+        context.Documents.Add(entity);
+
+        // On save, EF Core writes the new id directly into the entity.
+        context.SaveChanges();
+    }
+
+    public void Update(Document entity)
+    {
+        Normalize(entity);
+
+        using var context = new AppDbContext();
+
+        // Mark only this one entity as modified - a subject that was loaded along
+        // with it (Document.Subject) is not saved.
+        context.Entry(entity).State = EntityState.Modified;
+        context.SaveChanges();
+    }
+
+    public void Delete(int id)
+    {
+        using var context = new AppDbContext();
+        var document = context.Documents.Find(id);
+        if (document == null) return;
+
+        context.Documents.Remove(document);
+        context.SaveChanges();
     }
 
     /// <summary>
@@ -82,7 +135,7 @@ public class DocumentRepository : Repository<Document>, IDocumentRepository
     /// <returns>false if there is no document with this id (e.g. deleted in the meantime).</returns>
     public bool SetSubmitted(int id, bool isSubmitted)
     {
-        using var context = CreateContext();
+        using var context = new AppDbContext();
         var document = context.Documents.Find(id);
         if (document == null) return false;
 
