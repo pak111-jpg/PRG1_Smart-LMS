@@ -101,7 +101,7 @@ Unverändert: `IRepository<T>`, `Repository<T>`, `AppDbContext`, `DbInitializer`
 |--------|---------|
 | `BtnAbgabeUmschalten_Click` | `BtnToggleSubmission_Click` |
 | `BtnFachHinzufuegen_Click`, `BtnFachLoeschen_Click` | `BtnAddSubject_Click`, `BtnDeleteSubject_Click` |
-| `Eingabemaske_Ablegen` (Ereignis `Ablegen`) | `InputForm_AddRequested` (Ereignis `AddRequested`) |
+| `Eingabemaske_Ablegen` (Ereignis `Ablegen`) | `InputForm_AddRequested` (Ereignis `AddRequested`), seit LB1 `InputForm_SubmitRequested` (Ereignis `SubmitRequested`) |
 | `LadeFaecher()`, `LadeDokumente(...)`, `LadeFristen()` | `LoadSubjects()`, `LoadDocuments(...)`, `LoadDueDates()` |
 | `ZeigeStatus`, `ZeigeHinweis`, `ZeigeFehler` | `ShowStatus`, `ShowHint`, `ShowError` |
 | `LstFaecher`, `GrdDokumente`, `LstFristen`, `PrgAbgabe` | `LstSubjects`, `GrdDocuments`, `LstDueDates`, `PrgSubmission` |
