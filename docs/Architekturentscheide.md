@@ -3,8 +3,7 @@
 Die wichtigsten Entscheide zur Architektur der SchulApp, jeweils mit Ausgangslage,
 Entscheid, verworfener Alternative und Folgen. Ergänzt die Schichtenbeschreibung in
 [K1_Schichtenarchitektur.md](K1_Schichtenarchitektur.md) und
-[K3_Interfaces_Repository_DTOs.md](K3_Interfaces_Repository_DTOs.md). Die Entscheide
-A6 bis A8 kamen mit der Überarbeitung für die LB1 dazu.
+[K3_Interfaces_Repository_DTOs.md](K3_Interfaces_Repository_DTOs.md).
 
 ## Übersicht
 
@@ -13,13 +12,13 @@ A6 bis A8 kamen mit der Überarbeitung für die LB1 dazu.
 | A1 | Drei Schichten als Ordner in einem Projekt | Schichtenarchitektur |
 | A2 | Code-Behind statt MVVM, Listen nach jeder Aktion neu laden | UI |
 | A3 | Dependency Injection von Hand in `App.xaml.cs` | alle Schichten |
-| A4 | `IRepository<T>`, Interfaces pro Entität und generische Basisklasse | DataAccess |
+| A4 | `IRepository<T>` und Interfaces pro Entität | DataAccess |
 | A5 | DTOs mit Mapping von Hand, keine Entity in der UI | Service / UI |
 | A6 | Ein kurzlebiger `DbContext` pro Methode | DataAccess |
-| A7 | Lesen ohne Tracking, `Include()` gezielt, kein Lazy Loading | DataAccess |
+| A7 | Lesen ohne Tracking, kein Lazy Loading | DataAccess |
 | A8 | Regelverletzungen als `ValidationException`, technische Fehler getrennt | Service / UI |
 | A9 | Frist als Text im Format `yyyy-MM-dd` | Datenmodell |
-| A10 | Gross-/Kleinschreibung bei Fachnamen im Speicher vergleichen | DataAccess |
+| A10 | Fachnamen in Grossbuchstaben speichern | Datenmodell |
 
 ## A1 - Drei Schichten als Ordner in einem Projekt
 
@@ -29,8 +28,7 @@ A6 bis A8 kamen mit der Überarbeitung für die LB1 dazu.
   (`UI/`, `Services/`, `DataAccess/`, dazu `Dtos/` und `Models/`). Die Trennung wird mit
   einer Suche kontrolliert: Keine Datei in `UI/` hat `using SchulApp.DataAccess`, nur
   `App.xaml.cs` als Startpunkt.
-- **Alternative:** Ein eigenes Klassenbibliotheks-Projekt pro Schicht (Vertiefung C aus
-  K1). Dann würde der Compiler einen falschen Verweis verhindern.
+- **Alternative:** Ein eigenes Klassenbibliotheks-Projekt pro Schicht. Dann würde der Compiler einen falschen Verweis verhindern.
 - **Folgen:** Weniger Projektdateien und einfacheres Bauen. Der Preis ist, dass die
   Regel "UI greift nicht auf DataAccess zu" nicht vom Compiler, sondern durch Kontrolle
   und Review durchgesetzt wird.
@@ -55,21 +53,22 @@ A6 bis A8 kamen mit der Überarbeitung für die LB1 dazu.
   über Konstruktoren als Interfaces weitergegeben.
 - **Alternative:** Ein DI-Container (`Microsoft.Extensions.DependencyInjection`). Bei vier
   Services und zwei Repositories wäre das mehr Aufwand als Nutzen.
-- **Folgen:** Alle Abhängigkeiten sind an einer Stelle lesbar. In den Tests werden
-  Fake-Repositories eingesetzt, ohne dass sich der Code der Services ändert.
+- **Folgen:** Alle Abhängigkeiten sind an einer Stelle lesbar. Weil die Services nur das
+  Interface kennen, liesse sich in Tests eine andere Implementierung einsetzen, ohne dass
+  sich der Code der Services ändert.
 
-## A4 - Repository-Interfaces und generische Basisklasse
+## A4 - Repository-Interfaces
 
 - **Ausgangslage:** Beide Entitäten brauchen dieselben fünf Standardmethoden, aber auch
   eigene Abfragen.
 - **Entscheid:** `IRepository<T>` mit den Standardmethoden, darauf aufbauend
-  `ISubjectRepository` und `IDocumentRepository` mit den Zusätzen. `Repository<T>`
-  setzt die Standardmethoden einmal mit `context.Set<T>()` um.
-- **Alternative:** Eine Klasse pro Entität ohne gemeinsame Basis - Speichern, Ändern und
-  Löschen stünden doppelt im Code.
-- **Folgen:** Eine dritte Entität bekommt alle Standardmethoden mit einer Zeile
-  Klassendeklaration. Spezialfälle (Texte bereinigen vor dem Speichern) überschreiben
-  gezielt `Add` und `Update`.
+  `ISubjectRepository` und `IDocumentRepository` mit den Zusätzen. `SubjectRepository`
+  und `DocumentRepository` setzen ihr Interface je selbst um.
+- **Alternative:** Eine generische Basisklasse `Repository<T>`, die die Standardmethoden
+  einmal umsetzt - weniger doppelter Code, dafür Vererbung, die man beim Lesen jeder
+  Klasse mitdenken muss.
+- **Folgen:** Jede Repository-Klasse ist für sich lesbar, ohne Vererbung. Der Preis:
+  Speichern, Ändern und Löschen stehen in beiden Klassen.
 
 ## A5 - DTOs mit Mapping von Hand
 
@@ -87,31 +86,32 @@ A6 bis A8 kamen mit der Überarbeitung für die LB1 dazu.
 
 - **Ausgangslage:** Ein `DbContext` soll nur für eine Operation leben.
 - **Entscheid:** Jede Repository-Methode erzeugt ihren Context mit
-  `using var context = new AppDbContext()` (in der Basisklasse `Repository<T>` über
-  `CreateContext()`). Die Verbindung kommt aus `DatabaseSettings`.
+  `using var context = new AppDbContext()`. Die Verbindung kommt aus `DatabaseSettings`.
 - **Alternativen:**
   - Einen Context als Feld im Repository halten. Das führt zu veralteten Daten und
     Tracking-Konflikten, weil der Context alle geladenen Objekte behält.
-  - Eine `IDbContextFactory<AppDbContext>` in die Repositories injizieren. So war es in
-    der ersten LB1-Fassung gebaut, damit die echten Repositories in Tests gegen SQLite im
-    Arbeitsspeicher laufen konnten. Am 03.12.2026 hat das Team das wieder entfernt: Für
-    eine CRUD-App dieser Grösse war es mehr Aufbau als verlangt.
+  - Eine `IDbContextFactory<AppDbContext>` in die Repositories injizieren. Dann könnten
+    Tests die echten Repositories gegen SQLite im Arbeitsspeicher laufen lassen. Für eine
+    CRUD-App dieser Grösse ist das mehr Aufbau als verlangt.
 - **Folgen:** Die Repositories sind fest an die SQLite-Datei gebunden und werden nicht
-  automatisiert getestet; getestet wird die Service-Schicht mit Fake-Repositories. Der
+  automatisiert getestet; getestet werden die Mapper und die Regeln der Services, die
+  vor dem Zugriff auf das Repository entschieden werden. Der
   `StartupService` ruft `DbInitializer` direkt auf.
 
-## A7 - Lesen ohne Tracking, gezielt Include, kein Lazy Loading
+## A7 - Lesen ohne Tracking, kein Lazy Loading
 
-- **Ausgangslage:** Typische ORM-Fallen sind das N+1-Problem (eine Abfrage pro Zeile für
-  die verbundenen Daten) und unbemerktes Nachladen durch Lazy Loading.
+- **Ausgangslage:** Fristenliste, Fächerliste und "Alle Dokumente" zeigen Daten aus beiden
+  Tabellen (Fachname beim Dokument, Zähler beim Fach).
 - **Entscheid:** Lesende Abfragen verwenden `AsNoTracking()`, weil der Context direkt danach
-  verworfen wird. Verbundene Daten werden nur dort mit `Include()` geladen, wo sie angezeigt
-  werden (Fristenliste, Fächerliste, "Alle Dokumente"). Lazy Loading ist nicht eingeschaltet
-  (kein Proxies-Paket).
-- **Alternative:** Lazy Loading einschalten - bequem, aber jede Navigation in einer Schleife
-  würde eine eigene Abfrage auslösen.
-- **Folgen:** Fristenliste und Fächerliste brauchen je eine Abfrage (in K2 gemessen), und
-  ohne `Include()` bleibt `Document.Subject` leer, statt heimlich nachzuladen.
+  verworfen wird. Wo beide Tabellen gebraucht werden, lädt das Repository sie mit je einer
+  Abfrage und ordnet sie über `SubjectId` zu (`DocumentRepository.AssignSubjects`,
+  `SubjectRepository.GetAllWithDocuments`). Lazy Loading ist nicht eingeschaltet (kein
+  Proxies-Paket).
+- **Alternativen:** `Include()` lädt beides in einer Abfrage mit JOIN. Lazy
+  Loading wäre bequem, aber jede Navigation in einer Schleife würde eine eigene Abfrage
+  auslösen.
+- **Folgen:** Zwei Abfragen statt einer, unabhängig von der Anzahl Zeilen. Wo das
+  Repository nicht zuordnet (`GetBySubject`), bleibt `Document.Subject` leer.
 
 ## A8 - Regelverletzungen und technische Fehler getrennt
 
@@ -149,21 +149,16 @@ A6 bis A8 kamen mit der Überarbeitung für die LB1 dazu.
   ("Mathe", "mathe", "MATHE"). Die Collation `NOCASE` in SQLite ignoriert die Schreibweise
   nur für A-Z: "FRANZÖSISCH" und "Französisch" galten für die Datenbank als verschiedene
   Fächer.
-- **Erster Entscheid (LB1-Überarbeitung):** Der Name blieb so gespeichert, wie er
-  eingegeben wurde. `NameExists` lud alle Namen und verglich sie im Speicher mit
-  `StringComparison.OrdinalIgnoreCase`. Das funktionierte, war aber umständlich: In der
-  Datenbank standen verschiedene Schreibweisen, jede Abfrage nach dem Namen hätte dieselbe
-  Sonderbehandlung gebraucht, und die Datenbank selbst konnte die Regel nicht garantieren.
-- **Entscheid heute:** Es gibt genau eine Schreibweise. `Subject.NormalizeName` entfernt
+- **Entscheid:** Es gibt genau eine Schreibweise. `Subject.NormalizeName` entfernt
   Leerzeichen am Rand und wandelt in Grossbuchstaben um (`ToUpperInvariant`). Der Service
   prüft und speichert den Namen so, das Repository wendet dieselbe Methode vor jedem
   Speichern an. `NameExists` ist ein einfacher Gleichheitsvergleich, den die Datenbank
   ausführt, und ein eindeutiger Index auf `Subject.Name` garantiert die Regel zusätzlich.
-- **Alternativen:** Eine eigene SQLite-Collation registrieren (an die Verbindung gebunden)
+- **Alternativen:** Den Namen wie eingegeben speichern und beim Vergleich alle Namen laden
+  und im Speicher ohne Rücksicht auf die Schreibweise vergleichen - dann stehen
+  verschiedene Schreibweisen in der Datenbank, und sie kann die Regel nicht selbst
+  garantieren. Eine eigene SQLite-Collation registrieren (an die Verbindung gebunden)
   oder eine zweite Spalte mit dem normalisierten Namen führen (Anzeige bliebe wie
   eingegeben, dafür zwei Spalten, die zusammenpassen müssen).
-- **Folgen:** Fachnamen werden überall gross angezeigt ("MATHE"). Bestehende Datenbanken
-  stellte zuerst die Migration `UniqueUppercaseSubjectName` um; sie wurde am 03.12.2026
-  zusammen mit den anderen Migrations entfernt, weil wir mit einer leeren Datenbank neu
-  anfangen. Den eindeutigen Index legt jetzt `InitialCreate` an. Die Regel im Service ist
-  mit Unit Tests abgesichert (`SubjectServiceTests`).
+- **Folgen:** Fachnamen werden überall gross angezeigt ("MATHE"). Den eindeutigen Index
+  legt die Migration `InitialCreate` an.
