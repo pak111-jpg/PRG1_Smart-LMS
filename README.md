@@ -47,7 +47,7 @@ kopiert `appsettings.Example.json` nach `appsettings.json` und passt den Wert an
 | K5 | Git-Workflow: README, .gitignore, Einstellungsdatei, Tags | `feature/k5-git-workflow` | [#8](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/8) | `v1.0-k5` |
 | K5 | Merge-Konflikt provoziert und gelöst | `feature/k5-konflikt-a`, `feature/k5-konflikt-b` | [#9](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/9) | - |
 | danach | Code auf englische Bezeichner umgestellt, Schema-Migration | `refactor/english-naming` | [#10](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/10) | - |
-| LB1 | Überarbeitung nach dem Kriterienraster: Bearbeiten, Validierung, Context-Factory, Integrations- und UI-Tests, CI | `feature/lb1-feedback` | Pull Request dieses Branches | - |
+| LB1 | Überarbeitung nach dem Kriterienraster: Bearbeiten, Validierung, Context-Factory, Integrations- und UI-Tests, CI | `feature/lb1-feedback` | [#11](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/11) | - |
 
 Die Basis von K1 und K2 entstand im September/Oktober; die Vertiefungen und Challenges
 dazu wurden später in eigenen Branches (`...-abschluss`) nachgezogen. Deshalb erscheinen
