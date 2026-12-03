@@ -73,6 +73,9 @@ namespace SchulApp.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Name")
+                        .IsUnique();
+
                     b.ToTable("Subject", (string)null);
                 });
 

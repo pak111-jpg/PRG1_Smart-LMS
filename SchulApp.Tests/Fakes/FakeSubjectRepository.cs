@@ -29,11 +29,11 @@ public class FakeSubjectRepository : ISubjectRepository
         return _subjects.FirstOrDefault(subject => subject.Id == id);
     }
 
-    /// <summary>Like the database (collation NOCASE): upper and lower case are ignored.</summary>
+    /// <summary>Like the real repository: a plain equality comparison with the normalized name.</summary>
     public bool NameExists(string name, int exceptId = 0)
     {
-        return _subjects.Any(subject => subject.Id != exceptId
-                                        && string.Equals(subject.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
+        string normalizedName = Subject.NormalizeName(name);
+        return _subjects.Any(subject => subject.Id != exceptId && subject.Name == normalizedName);
     }
 
     public void Add(Subject entity)

@@ -4,7 +4,7 @@ using SchulApp.Dtos;
 using SchulApp.Models;
 using SchulApp.Services;
 
-namespace SchulApp;
+namespace SchulApp.UI;
 
 /// <summary>
 /// Overview of all documents in a DataGrid. UI logic only: search, filter and

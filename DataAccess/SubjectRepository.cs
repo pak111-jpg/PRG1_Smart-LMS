@@ -9,10 +9,6 @@ namespace SchulApp.DataAccess;
 /// </summary>
 public class SubjectRepository : Repository<Subject>, ISubjectRepository
 {
-    public SubjectRepository(IDbContextFactory<AppDbContext> contextFactory) : base(contextFactory)
-    {
-    }
-
     /// <summary>All subjects, alphabetically.</summary>
     public override List<Subject> GetAll()
     {
@@ -38,20 +34,16 @@ public class SubjectRepository : Repository<Subject>, ISubjectRepository
     }
 
     /// <summary>
-    /// The collation NOCASE in SQLite ignores upper and lower case only for A-Z:
-    /// "FRANZÖSISCH" would not count as the same name as "Französisch". The names
-    /// are therefore compared in memory - one small query over a short list.
+    /// Names are stored in upper case (see <see cref="Subject.NormalizeName"/>), so
+    /// the check is a plain equality comparison that the database answers itself.
     /// </summary>
     public bool NameExists(string name, int exceptId = 0)
     {
-        name = name.Trim();
+        string normalizedName = Subject.NormalizeName(name);
 
         using var context = CreateContext();
         return context.Subjects
-            .Where(subject => subject.Id != exceptId)
-            .Select(subject => subject.Name)
-            .AsEnumerable()
-            .Any(existingName => string.Equals(existingName, name, StringComparison.OrdinalIgnoreCase));
+            .Any(subject => subject.Id != exceptId && subject.Name == normalizedName);
     }
 
     public override void Add(Subject entity)
@@ -72,10 +64,10 @@ public class SubjectRepository : Repository<Subject>, ISubjectRepository
     // Delete: the database deletes the documents of a subject along with it through
     // the relationship (ON DELETE CASCADE, see AppDbContext).
 
-    /// <summary>Consistent spelling before saving: texts without leading or trailing spaces.</summary>
+    /// <summary>Consistent spelling before saving: name in upper case, texts without leading or trailing spaces.</summary>
     private static void Normalize(Subject subject)
     {
-        subject.Name = subject.Name.Trim();
+        subject.Name = Subject.NormalizeName(subject.Name);
         subject.Teacher = subject.Teacher?.Trim() ?? string.Empty;
     }
 }

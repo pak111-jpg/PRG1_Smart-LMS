@@ -34,8 +34,9 @@ public class SubjectService
 
     /// <summary>
     /// Creates a new subject.
-    /// Rules: the name must not be empty, not too long and must be unique
-    /// (regardless of upper and lower case); the teacher is optional but limited in length.
+    /// Rules: the name must not be empty, not too long and must be unique. It is
+    /// stored in upper case, so "Mathe" and "mathe" are the same subject "MATHE";
+    /// the teacher is optional but limited in length.
     /// </summary>
     /// <returns>The id of the new subject.</returns>
     /// <exception cref="ValidationException">If one of the rules is violated.</exception>
@@ -55,7 +56,7 @@ public class SubjectService
     /// <summary>
     /// Changes name and teacher of an existing subject. Same rules as for
     /// <see cref="Add"/>; the subject itself does not count as a duplicate, so
-    /// "mathe" can be renamed to "Mathe".
+    /// saving it again under its own name is allowed.
     /// </summary>
     /// <exception cref="ValidationException">If a rule is violated or the subject no longer exists.</exception>
     public void Update(int subjectId, string name, string? teacher)
@@ -79,21 +80,21 @@ public class SubjectService
         _repository.Delete(subjectId);
     }
 
-    /// <returns>The trimmed name.</returns>
+    /// <returns>The name as it is stored: trimmed and in upper case.</returns>
     private string ValidateName(string? name, int exceptId)
     {
-        string trimmed = name?.Trim() ?? string.Empty;
+        string normalizedName = Subject.NormalizeName(name);
 
-        if (trimmed.Length == 0)
+        if (normalizedName.Length == 0)
             throw new ValidationException(MessageNameMissing);
 
-        if (trimmed.Length > MaxNameLength)
+        if (normalizedName.Length > MaxNameLength)
             throw new ValidationException($"Der Fachname darf höchstens {MaxNameLength} Zeichen lang sein.");
 
-        if (_repository.NameExists(trimmed, exceptId))
-            throw new ValidationException($"Das Fach \"{trimmed}\" gibt es bereits.");
+        if (_repository.NameExists(normalizedName, exceptId))
+            throw new ValidationException($"Das Fach \"{normalizedName}\" gibt es bereits.");
 
-        return trimmed;
+        return normalizedName;
     }
 
     /// <returns>The trimmed teacher, or an empty text.</returns>

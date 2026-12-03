@@ -6,8 +6,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
-    <!-- The UI smoke tests open the real WPF windows. -->
-    <UseWPF>true</UseWPF>
   </PropertyGroup>
 
   <ItemGroup>
