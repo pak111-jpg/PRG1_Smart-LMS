@@ -1,4 +1,7 @@
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using Microsoft.Win32;
 using SchulApp.Dtos;
 using SchulApp.Services;
 
@@ -29,21 +32,62 @@ public partial class EditDocumentWindow : Window
     {
         TxtSubtitle.Text = _document.Title;
 
-        InputForm.SubmitText = "Speichern";
-        InputForm.SetTypes(_documentService.GetDocumentTypes());
-        InputForm.ShowValues(_document.Title, _document.Type, _document.FilePath, _document.DueDate);
-        InputForm.FocusTitle();
+        CmbType.ItemsSource = _documentService.GetDocumentTypes();
+
+        TxtDocumentTitle.Text = _document.Title;
+        CmbType.SelectedItem = _document.Type;
+        TxtFilePath.Text = _document.FilePath ?? string.Empty;
+        DpDueDate.SelectedDate = _document.DueDate;
+        TxtDocumentTitle.Focus();
     }
 
-    private void InputForm_SubmitRequested(object? sender, EventArgs e)
+    private void BtnSave_Click(object sender, RoutedEventArgs e)
+    {
+        Save();
+    }
+
+    private void TxtDocumentTitle_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && BtnSave.IsEnabled)
+            Save();
+    }
+
+    /// <summary>
+    /// A typed date that the DatePicker cannot read (e.g. "31.02.2026") would
+    /// otherwise be dropped without a word and the document saved without a due date.
+    /// </summary>
+    private void DpDueDate_DateValidationError(object? sender, DatePickerDateValidationErrorEventArgs e)
+    {
+        MessageBox.Show(this,
+            $"\"{e.Text}\" ist kein gültiges Datum. Bitte wähle die Frist im Kalender oder schreibe sie als TT.MM.JJJJ.",
+            "Hinweis", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void BtnChooseFile_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Datei verknüpfen",
+            Filter = "Alle Dateien (*.*)|*.*"
+        };
+
+        if (dialog.ShowDialog(this) == true)
+        {
+            TxtFilePath.Text = dialog.FileName;
+            if (TxtDocumentTitle.Text.Trim().Length == 0)
+                TxtDocumentTitle.Text = System.IO.Path.GetFileNameWithoutExtension(dialog.FileName);
+        }
+    }
+
+    private void Save()
     {
         var changes = new DocumentEditDto
         {
             Id = _document.Id,
-            Title = InputForm.DocumentTitle,
-            Type = InputForm.DocumentType ?? string.Empty,
-            FilePath = InputForm.FilePath,
-            DueDate = InputForm.DueDate
+            Title = TxtDocumentTitle.Text.Trim(),
+            Type = CmbType.SelectedItem as string ?? string.Empty,
+            FilePath = TxtFilePath.Text,
+            DueDate = DpDueDate.SelectedDate
         };
 
         try
@@ -54,7 +98,7 @@ public partial class EditDocumentWindow : Window
         catch (ValidationException ex)
         {
             MessageBox.Show(this, ex.Message, "Hinweis", MessageBoxButton.OK, MessageBoxImage.Information);
-            InputForm.FocusTitle();
+            TxtDocumentTitle.Focus();
         }
         catch (Exception ex)
         {

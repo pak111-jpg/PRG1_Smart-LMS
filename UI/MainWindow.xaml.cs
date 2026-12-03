@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using Microsoft.Win32;
 using SchulApp.Dtos;
 using SchulApp.Services;
 
@@ -38,7 +39,8 @@ public partial class MainWindow : Window
             // Creates the database and, on the very first start, the sample data.
             _startupService.Initialize();
 
-            InputForm.SetTypes(_documentService.GetDocumentTypes());
+            CmbType.ItemsSource = _documentService.GetDocumentTypes();
+            CmbType.SelectedIndex = 0;
             TxtToday.Text = DateTime.Today.ToString("dddd, dd. MMMM yyyy");
 
             ReloadLists();
@@ -173,15 +175,14 @@ public partial class MainWindow : Window
             TxtSubjectSubtitle.Text = "Kein Fach ausgewählt";
             TxtDocumentCount.Text = string.Empty;
             TxtNoDocuments.Visibility = Visibility.Collapsed;
-            PrgSubmission.Visibility = Visibility.Collapsed;
-            InputForm.IsSubmitEnabled = false;
+            BtnAddDocument.IsEnabled = false;
             return;
         }
 
         List<DocumentDto> documents = _documentService.GetBySubject(subject.Id);
 
         GrdDocuments.ItemsSource = documents;
-        InputForm.IsSubmitEnabled = true;
+        BtnAddDocument.IsEnabled = true;
 
         int openCount = _documentService.CountOpen(documents);
         TxtSubjectSubtitle.Text = string.IsNullOrWhiteSpace(subject.Teacher)
@@ -189,20 +190,48 @@ public partial class MainWindow : Window
             : $"{subject.Name} · {subject.Teacher}";
         TxtDocumentCount.Text = $"{DisplayTexts.DocumentCount(documents.Count)} · {openCount} offen";
         TxtNoDocuments.Visibility = documents.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
 
-        // Progress bar: share of submitted documents in this subject.
-        int submittedCount = documents.Count - openCount;
-        PrgSubmission.Maximum = Math.Max(documents.Count, 1);
-        PrgSubmission.Value = submittedCount;
-        PrgSubmission.ToolTip = $"{submittedCount} von {documents.Count} abgegeben";
-        PrgSubmission.Visibility = documents.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+    private void BtnAddDocument_Click(object sender, RoutedEventArgs e)
+    {
+        AddDocument();
+    }
+
+    private void TxtDocumentTitle_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && BtnAddDocument.IsEnabled)
+            AddDocument();
     }
 
     /// <summary>
-    /// Reacts to the SubmitRequested event of the DocumentInput user control:
-    /// reads the inputs from the control and saves them through the service.
+    /// A typed date that the DatePicker cannot read (e.g. "31.02.2026") would
+    /// otherwise be dropped without a word and the document saved without a due date.
     /// </summary>
-    private void InputForm_SubmitRequested(object? sender, EventArgs e)
+    private void DpDueDate_DateValidationError(object? sender, DatePickerDateValidationErrorEventArgs e)
+    {
+        MessageBox.Show(this,
+            $"\"{e.Text}\" ist kein gültiges Datum. Bitte wähle die Frist im Kalender oder schreibe sie als TT.MM.JJJJ.",
+            "Hinweis", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void BtnChooseFile_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Datei verknüpfen",
+            Filter = "Alle Dateien (*.*)|*.*"
+        };
+
+        if (dialog.ShowDialog(this) == true)
+        {
+            TxtFilePath.Text = dialog.FileName;
+            if (TxtDocumentTitle.Text.Trim().Length == 0)
+                TxtDocumentTitle.Text = System.IO.Path.GetFileNameWithoutExtension(dialog.FileName);
+        }
+    }
+
+    /// <summary>Reads the inputs of the form and saves them through the service.</summary>
+    private void AddDocument()
     {
         if (LstSubjects.SelectedItem is not SubjectDto subject)
         {
@@ -210,19 +239,22 @@ public partial class MainWindow : Window
             return;
         }
 
-        var title = InputForm.DocumentTitle;
+        var title = TxtDocumentTitle.Text.Trim();
 
         try
         {
             DocumentDto document = _documentService.Add(
                 title,
-                InputForm.DocumentType,
-                InputForm.FilePath,
-                InputForm.DueDate,
+                CmbType.SelectedItem as string,
+                TxtFilePath.Text,
+                DpDueDate.SelectedDate,
                 subject.Id);
 
-            InputForm.Clear();
-            InputForm.FocusTitle();
+            // The type stays selected for the next input.
+            TxtDocumentTitle.Clear();
+            TxtFilePath.Clear();
+            DpDueDate.SelectedDate = null;
+            TxtDocumentTitle.Focus();
 
             // Also reloads the document list and updates the counters in the subject.
             ReloadLists(subject.Id);
@@ -233,7 +265,7 @@ public partial class MainWindow : Window
         catch (ValidationException ex)
         {
             ShowHint(ex.Message);
-            InputForm.FocusTitle();
+            TxtDocumentTitle.Focus();
         }
         catch (Exception ex)
         {
@@ -277,17 +309,6 @@ public partial class MainWindow : Window
             OpenFile(document);
     }
 
-    private void MnuOpenFile_Click(object sender, RoutedEventArgs e)
-    {
-        if (GrdDocuments.SelectedItem is not DocumentDto document)
-        {
-            ShowHint("Wähle zuerst in der Tabelle ein Dokument aus.");
-            return;
-        }
-
-        OpenFile(document);
-    }
-
     /// <summary>
     /// Opens the linked file with the program that Windows uses for this file type.
     /// The service returns the checked path; a missing file is a hint, not an error.
@@ -316,17 +337,6 @@ public partial class MainWindow : Window
     {
         if ((sender as FrameworkElement)?.DataContext is DocumentDto document)
             EditDocument(document);
-    }
-
-    private void MnuEditDocument_Click(object sender, RoutedEventArgs e)
-    {
-        if (GrdDocuments.SelectedItem is not DocumentDto document)
-        {
-            ShowHint("Wähle zuerst in der Tabelle ein Dokument aus.");
-            return;
-        }
-
-        EditDocument(document);
     }
 
     /// <summary>
@@ -424,57 +434,16 @@ public partial class MainWindow : Window
         }
     }
 
-    private void MnuRefresh_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            ReloadLists();
-            ShowStatus("Ansicht aktualisiert.");
-        }
-        catch (Exception ex)
-        {
-            ShowError("Die Daten konnten nicht geladen werden.", ex);
-        }
-    }
-
-    private void MnuExit_Click(object sender, RoutedEventArgs e)
-    {
-        Close();
-    }
-
-    private void MnuNewSubject_Click(object sender, RoutedEventArgs e)
-    {
-        TxtNewSubject.Focus();
-    }
-
-    private void MnuNewDocument_Click(object sender, RoutedEventArgs e)
-    {
-        if (LstSubjects.SelectedItem is not SubjectDto)
-        {
-            ShowHint("Wähle zuerst ein Fach aus.");
-            return;
-        }
-
-        InputForm.FocusTitle();
-    }
-
     /// <summary>Opens the overview of all documents with search, filter and sorting.</summary>
-    private void MnuAllDocuments_Click(object sender, RoutedEventArgs e)
+    private void BtnAllDocuments_Click(object sender, RoutedEventArgs e)
     {
         new AllDocumentsWindow(_documentService) { Owner = this }.ShowDialog();
     }
 
     /// <summary>Opens the submission statistics (StatisticsService) as a dialog.</summary>
-    private void MnuStatistics_Click(object sender, RoutedEventArgs e)
+    private void BtnStatistics_Click(object sender, RoutedEventArgs e)
     {
         new StatisticsWindow(_statisticsService) { Owner = this }.ShowDialog();
-    }
-
-    private void MnuAbout_Click(object sender, RoutedEventArgs e)
-    {
-        MessageBox.Show(this,
-            "SchulApp – Dokumente und Fristen\n\nFächer verwalten, Dokumente ablegen und Abgabefristen im Blick behalten.",
-            "Über SchulApp", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void ShowStatus(string text)
