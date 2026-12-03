@@ -78,7 +78,8 @@ werden musste, was wir gelernt haben.
 | 1  | Starter-Prompt (K0, August 2026) | Der Kern-Prompt aus den K0-Unterlagen (Abschnitt 3.1), eckige Klammern auf unsere App angepasst - siehe Abschnitt 2. Verwendet wurde Claude. | Die erste lauffähige Version, hochgeladen am 21.08.2026 in einem Commit (`a2d888d`): `MainWindow.xaml(.cs)`, `DbInitializer.cs`, die Datenklassen `Fach` und `Dokument` und je eine Repository-Klasse mit SQL. | Ob am ersten Ergebnis der KI etwas korrigiert werden musste, wurde im August nicht festgehalten. Sichtbar ist im ersten Commit nur das Resultat: Die Vorgaben aus dem Prompt (Code-Behind, kein ORM, parametrisierte SQL-Abfragen) sind eingehalten. | Ohne Protokoll lässt sich später nicht mehr belegen, was die KI geliefert und was wir geändert haben. Seit K0-Z führen wir das Protokoll deshalb laufend mit. |
 | 2  | K0 abschliessen, K0-Z umsetzen (Claude Code) | "Arbeite nach den K-Punkten, stelle unser Projekt anhand der Unterlagen fertig, fange bei K0 an." | Abgleich des Projekts mit K0/K0-Z: Basis B2-B4 war erfüllt; offen waren KI-Protokoll und K0-Z. Vorschlag: ProgressBar + Menu (A2), Eingabemaske als UserControl (A3). | Gut: Die KI hat zuerst den Ist-Stand geprüft statt neu zu generieren. Korrigiert: Wir hatten vergessen, vorher einen Branch anzulegen, und haben ihn nachträglich erstellt. | Zuerst abgleichen, was schon erfüllt ist. Und: Branch anlegen, bevor die Arbeit beginnt. |
 | 3  | ProgressBar + Menu (A2) | Teil von Nr. 2: zwei weitere Steuerelemente, die zum Workflow passen und echte Daten verwenden. | `ProgressBar` "Abgabe-Fortschritt" im Dokumente-Kopf (abgegeben / alle Dokumente des Fachs) und `Menu` (Datei, Fach, Dokument, Hilfe) mit Click-Handlern im Code-Behind. | Gut: Beide Steuerelemente hängen an echten Daten bzw. Aktionen. Korrigiert werden musste nichts. | Eine `ProgressBar` braucht nur `Maximum` und `Value`; sie wird nach jeder Änderung zusammen mit der Dokumentenliste neu gesetzt. |
-| 4  | UserControl (A3) | Teil von Nr. 2: Eingabemaske von Entität 2 in ein UserControl umbauen. | Das UserControl für die Eingabemaske (heute `Controls/DocumentInput.xaml(.cs)`); Styles von `Window.Resources` nach `App.xaml` verschoben, weil ein UserControl die Ressourcen des Fensters beim Laden nicht findet. | Gut: Die KI hat begründet, weshalb die Styles nach `App.xaml` mussten. Später korrigiert: In K4 wurden die abgekürzten Namen (`DokEingabe`, `TxtDokTitel`) ausgeschrieben. | Ein UserControl gibt seine Eingaben über Eigenschaften und ein eigenes Ereignis nach aussen; das Fenster greift nicht auf dessen Textfelder zu. |
+| 4  | UserControl (A3) | Teil von Nr. 2: Eingabemaske von Entität 2 in ein UserControl umbauen. | Das UserControl für die Eingabemaske (heute `UI/Controls/DocumentInput.xaml(.cs)`); Styles von `Window.Resources` nach `App.xaml` verschoben, weil ein UserControl die Ressourcen des Fensters beim Laden nicht findet. | Gut: Die KI hat begründet, weshalb die Styles nach `App.xaml` mussten. Später korrigiert: In K4 wurden die abgekürzten Namen (`DokEingabe`, `TxtDokTitel`) ausgeschrieben. | Ein UserControl gibt seine Eingaben über Eigenschaften und ein eigenes Ereignis nach aussen; das Fenster greift nicht auf dessen Textfelder zu. |
+| 5  | Komplexität hinterfragen (03.12.2026, Claude Code, nachgetragen aus der LB1) | "ist der ganze code doch viel zu complex aufgebaut, wir könnten das doch viel einfacher mache [...] ist eine einfach crud app verlangt von uns oder?" und danach: "nimme alles weg was nicht erwartet wird von uns" | Eine Aufstellung, was Pflicht ist (drei Schichten, Repository mit Interfaces, DTOs, Unit Tests) und was darüber hinausging. Danach der Rückbau: Context-Factory, `IDbInitializer`, Integrationstests, UI-Tests und CI entfernt, Fachnamen einheitlich gross gespeichert, die Fenster in den Ordner `UI/` verschoben. | Nicht gut: Die KI hatte in der LB1-Überarbeitung auf den Auftrag "so dass wir alle Punkte bekommen" deutlich mehr gebaut, als verlangt war, und wir hatten es übernommen, ohne jede Änderung durchzugehen. Selbst korrigiert: Wir haben den Umfang hinterfragt, die Änderungen Schritt für Schritt durchgesehen und entschieden, was bleibt. Gut: Auf Nachfrage hat die KI Pflicht und Zusatz sauber getrennt und auch gesagt, was der Rückbau kostet (weniger automatische Tests). | Wer der KI blind das Ja gibt, steht am Ende mit einem viel zu komplexen Produkt da. Es lohnt sich, jeden Vorschlag zu hinterfragen und die Änderungen durchzugehen, bevor man sie übernimmt. |
 
 **Selbstbewertung (B5):** Was hat die KI gut gemacht, wo mussten wir korrigieren?
 
@@ -88,6 +89,13 @@ kein ORM in K0). Korrigieren mussten wir vor allem den Ablauf, nicht den Code: D
 fehlte zu Beginn. Einmal hat die KI einen eigenen Fehler im Test gefunden (Suche mit
 Umlauten in K2). Für die ursprüngliche K0-Entwicklung im August können wir die
 Korrekturen nicht mehr belegen, weil wir damals kein Protokoll geführt haben.
+
+Nicht gut war die KI beim Umfang: Sie baut eher zu viel als zu wenig. Wenn man ihr blind
+das Ja gibt, steht man am Ende mit einem viel zu komplexen Produkt da. Bei der LB1 hatten
+wir eine Context-Factory, Integrations- und UI-Tests und eine CI im Projekt, die niemand
+verlangt hatte. Das haben wir
+selber gebessert: Wir sind die Änderungen durchgegangen, haben nachgefragt, was wirklich
+verlangt ist, und den Rest wieder entfernt (Eintrag 5). Dieses Hinterfragen lohnt sich.
 
 ## 4. K0-Z A1 - Analyse der eigenen App
 
@@ -161,7 +169,7 @@ Test: Fach wählen, ein Dokument abgeben -> Balken wächst und der Tooltip zeigt
 ## 6. K0-Z A3 - Eigenes UserControl
 
 Die Eingabemaske für Dokumente (Titel, Typ, Frist, Dateipfad, Buttons) liegt
-in `Controls/DocumentInput.xaml` und wird im Hauptfenster so eingebunden:
+in `UI/Controls/DocumentInput.xaml` und wird im Hauptfenster so eingebunden:
 
 ```xml
 <controls:DocumentInput x:Name="InputForm" Grid.Row="2" Margin="0,14,0,0"

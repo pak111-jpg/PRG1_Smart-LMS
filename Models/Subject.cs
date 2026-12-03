@@ -10,10 +10,22 @@ public class Subject
     public const string CreatedAtFormat = "yyyy-MM-dd HH:mm:ss";
 
     public int Id { get; set; }
+
+    /// <summary>Always stored in the spelling of <see cref="NormalizeName"/>, so every subject exists only once.</summary>
     public string Name { get; set; } = string.Empty;
     public string Teacher { get; set; } = string.Empty;
     public string CreatedAt { get; set; } = string.Empty;
 
     /// <summary>Navigation property of the 1:N relationship. Only filled when loaded with Include().</summary>
     public ICollection<Document> Documents { get; set; } = new List<Document>();
+
+    /// <summary>
+    /// The one spelling of a subject name: without surrounding spaces and in upper
+    /// case. "Mathe", "mathe" and " MATHE " all become "MATHE" - that makes the
+    /// uniqueness check a simple equality comparison in the database.
+    /// </summary>
+    public static string NormalizeName(string? name)
+    {
+        return (name ?? string.Empty).Trim().ToUpperInvariant();
+    }
 }

@@ -216,7 +216,7 @@ verschieben sich nicht, wenn weitere Commits dazukommen - im Unterschied zu eine
 
 | Punkt | Stand |
 |-------|-------|
-| `main` ist stabil, die App startet fehlerfrei | erfüllt: am 02.12.2026 mit .NET 10 gebaut, App startet, 39 Tests grün |
+| `main` ist stabil, die App startet fehlerfrei | erfüllt: am 02.12.2026 mit .NET 10 gebaut, App startet, 39 Tests grün; nach der LB1-Überarbeitung am 03.12.2026 erneut geprüft: 0 Warnungen, 75 von 75 Tests grün (nur noch Unit Tests) |
 | Für K1-K4 ist je ein Branch/Commit sichtbar | erfüllt, siehe B1 |
 | Keine Secrets im Verlauf | erfüllt, siehe B2 |
 | Verlauf ohne Erklärung verständlich | Branch-Namen und Commit-Messages sprechend; README als Einstieg |

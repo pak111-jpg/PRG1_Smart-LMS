@@ -5,44 +5,40 @@ using SchulApp.Tests.Fakes;
 namespace SchulApp.Tests;
 
 /// <summary>
-/// The startup workflow. Testable without a database only since the StartupService
-/// gets the database initializer as an interface instead of calling a static class.
+/// The sample data of the first start. Initialize() itself is not tested here,
+/// because it prepares the real database file.
 /// </summary>
 public class StartupServiceTests
 {
     [Fact]
-    public void Initialize_EmptyDatabase_PreparesDatabaseAndCreatesSampleData()
+    public void CreateSampleData_EmptyDatabase_CreatesSubjectsAndDocuments()
     {
         // Arrange
-        var dbInitializer = new FakeDbInitializer();
         var subjectRepository = new FakeSubjectRepository();
         var documentRepository = new FakeDocumentRepository();
-        var service = new StartupService(dbInitializer, subjectRepository, documentRepository);
+        var service = new StartupService(subjectRepository, documentRepository);
 
         // Act
-        service.Initialize();
+        service.CreateSampleData();
 
         // Assert
-        Assert.Equal(1, dbInitializer.CallCount);
         Assert.Equal(3, subjectRepository.GetAll().Count);
         Assert.Equal(5, documentRepository.GetAll().Count);
     }
 
     [Fact]
-    public void Initialize_CalledTwice_CreatesSampleDataOnlyOnce()
+    public void CreateSampleData_CalledTwice_CreatesSampleDataOnlyOnce()
     {
         // Arrange
-        var dbInitializer = new FakeDbInitializer();
         var subjectRepository = new FakeSubjectRepository();
         var documentRepository = new FakeDocumentRepository();
-        var service = new StartupService(dbInitializer, subjectRepository, documentRepository);
+        var service = new StartupService(subjectRepository, documentRepository);
 
         // Act
-        service.Initialize();
-        service.Initialize();
+        service.CreateSampleData();
+        service.CreateSampleData();
 
         // Assert
-        Assert.Equal(2, dbInitializer.CallCount);
         Assert.Equal(3, subjectRepository.GetAll().Count);
         Assert.Equal(5, documentRepository.GetAll().Count);
     }
@@ -54,7 +50,7 @@ public class StartupServiceTests
         var subjectRepository = new FakeSubjectRepository();
         subjectRepository.Add(new Subject { Name = "Eigenes Fach" });
         var documentRepository = new FakeDocumentRepository();
-        var service = new StartupService(new FakeDbInitializer(), subjectRepository, documentRepository);
+        var service = new StartupService(subjectRepository, documentRepository);
 
         // Act
         service.CreateSampleData();
@@ -70,7 +66,7 @@ public class StartupServiceTests
         // Arrange
         var subjectRepository = new FakeSubjectRepository();
         var documentRepository = new FakeDocumentRepository();
-        var service = new StartupService(new FakeDbInitializer(), subjectRepository, documentRepository);
+        var service = new StartupService(subjectRepository, documentRepository);
 
         // Act
         service.CreateSampleData();

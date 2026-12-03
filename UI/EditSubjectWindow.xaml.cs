@@ -2,7 +2,7 @@ using System.Windows;
 using SchulApp.Dtos;
 using SchulApp.Services;
 
-namespace SchulApp;
+namespace SchulApp.UI;
 
 /// <summary>
 /// Dialog for changing a subject. UI logic only: the rules (name not empty, not too

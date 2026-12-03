@@ -13,10 +13,6 @@ public class DocumentRepository : Repository<Document>, IDocumentRepository
     /// <summary>Escape character for LIKE, so % and _ in the search text count as normal characters.</summary>
     public const string LikeEscapeCharacter = "\\";
 
-    public DocumentRepository(IDbContextFactory<AppDbContext> contextFactory) : base(contextFactory)
-    {
-    }
-
     /// <summary>
     /// The documents of one subject, without Include(): the subject is already known
     /// to the caller, a JOIN would only make the query bigger. Lazy loading is not

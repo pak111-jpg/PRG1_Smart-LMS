@@ -2,7 +2,7 @@ using System.Windows;
 using SchulApp.Dtos;
 using SchulApp.Services;
 
-namespace SchulApp;
+namespace SchulApp.UI;
 
 /// <summary>
 /// Dialog for changing title, type, due date and file of a document. UI logic only:

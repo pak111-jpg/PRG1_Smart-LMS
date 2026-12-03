@@ -2,7 +2,7 @@ using System.Windows;
 using SchulApp.Dtos;
 using SchulApp.Services;
 
-namespace SchulApp;
+namespace SchulApp.UI;
 
 /// <summary>
 /// Window with the submission statistics per subject. UI logic only: the figures

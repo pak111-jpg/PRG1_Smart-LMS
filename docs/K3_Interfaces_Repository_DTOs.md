@@ -14,11 +14,11 @@ Diagramm und Tabelle hier ersetzen den Stand aus `K1_Schichtenarchitektur.md`.
 
 ```mermaid
 flowchart TD
-    APP["App.xaml.cs (erzeugt Context-Factory, Repositories und Services)"]
+    APP["App.xaml.cs (erzeugt Repositories und Services)"]
 
-    subgraph UI["UI (Code-Behind) - kennt nur Services und DTOs"]
+    subgraph UI["UI (Ordner UI/, Code-Behind) - kennt nur Services und DTOs"]
         MW["MainWindow"]
-        DI["Controls/DocumentInput"]
+        DI["UI/Controls/DocumentInput"]
         SW["StatisticsWindow"]
         ADW["AllDocumentsWindow"]
         ESW["EditSubjectWindow"]
@@ -35,14 +35,12 @@ flowchart TD
     subgraph Kontrakt["Interfaces"]
         ISR["ISubjectRepository : IRepository&lt;Subject&gt;"]
         IDR["IDocumentRepository : IRepository&lt;Document&gt;"]
-        IDBI["IDbInitializer"]
     end
 
     subgraph DA["DataAccess"]
         SR["SubjectRepository : Repository&lt;Subject&gt;"]
         DR["DocumentRepository : Repository&lt;Document&gt;"]
         DBI["DbInitializer"]
-        FAC["AppDbContextFactory : IDbContextFactory"]
         CTX["AppDbContext"]
     end
 
@@ -63,7 +61,7 @@ flowchart TD
     EDW --> DS
     EDW --> DI
 
-    STS --> IDBI
+    STS --> DBI
     STS --> ISR
     STS --> IDR
     SUS --> ISR
@@ -73,18 +71,16 @@ flowchart TD
 
     SR -.implementiert.-> ISR
     DR -.implementiert.-> IDR
-    DBI -.implementiert.-> IDBI
-    SR --> FAC
-    DR --> FAC
-    DBI --> FAC
-    FAC --> CTX
+    SR --> CTX
+    DR --> CTX
+    DBI --> CTX
     CTX --> DB
 ```
 
 Die Mapper (`SubjectMapper`, `DocumentMapper`) gehören zur Service-Schicht; sie kamen in
-K4 dazu und sind hier nicht eingezeichnet. Mit der LB1 kamen die Bearbeiten-Dialoge, das
-Interface `IDbInitializer` und die `AppDbContextFactory` dazu (Begründung in
-[Architekturentscheide.md](Architekturentscheide.md), A6).
+K4 dazu und sind hier nicht eingezeichnet. Mit der LB1 kamen die Bearbeiten-Dialoge dazu.
+Der `StartupService` ruft `DbInitializer` direkt auf; alle anderen Zugriffe laufen über
+die Repository-Interfaces.
 
 ## B1 - Interface
 
@@ -141,7 +137,7 @@ Die UI (`MainWindow`, `StatisticsWindow`, `AllDocumentsWindow` und seit LB1
 
 | Serviceklasse     | Service-Methode                                    | Aufruf in Repository (über Interface)                          |
 |-------------------|----------------------------------------------------|----------------------------------------------------------------|
-| StartupService    | Initialize()                                       | IDbInitializer.Initialize(), ISubjectRepository.GetAll(), ISubjectRepository.Add(subject), IDocumentRepository.Add(document) |
+| StartupService    | Initialize()                                       | DbInitializer.Initialize() (direkt, ohne Interface), ISubjectRepository.GetAll(), ISubjectRepository.Add(subject), IDocumentRepository.Add(document) |
 | SubjectService    | GetAll()                                           | ISubjectRepository.GetAllWithDocuments()                       |
 | SubjectService    | Add(name, teacher)                                 | ISubjectRepository.NameExists(name), ISubjectRepository.Add(subject) |
 | SubjectService    | Update(subjectId, name, teacher) (seit LB1)        | ISubjectRepository.GetById(subjectId), ISubjectRepository.NameExists(name, subjectId), ISubjectRepository.Update(subject) |

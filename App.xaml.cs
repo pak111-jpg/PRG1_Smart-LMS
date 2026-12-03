@@ -2,14 +2,15 @@ using System.Windows;
 using System.Windows.Threading;
 using SchulApp.DataAccess;
 using SchulApp.Services;
+using SchulApp.UI;
 
 namespace SchulApp;
 
 /// <summary>
 /// Entry point of the app and the only place that knows all layers (composition
-/// root): the context factory and the concrete repository classes are created here
-/// and passed to the services through their constructors as interfaces (dependency
-/// injection by hand). The windows only receive ready-made services.
+/// root): the concrete repository classes are created here and passed to the
+/// services through their constructors as interfaces (dependency injection by
+/// hand). The windows only receive ready-made services.
 /// </summary>
 public partial class App : Application
 {
@@ -21,13 +22,11 @@ public partial class App : Application
         // message instead of ending the app without a word.
         DispatcherUnhandledException += App_DispatcherUnhandledException;
 
-        var contextFactory = new AppDbContextFactory();
-        IDbInitializer dbInitializer = new DbInitializer(contextFactory);
-        ISubjectRepository subjectRepository = new SubjectRepository(contextFactory);
-        IDocumentRepository documentRepository = new DocumentRepository(contextFactory);
+        ISubjectRepository subjectRepository = new SubjectRepository();
+        IDocumentRepository documentRepository = new DocumentRepository();
 
         var mainWindow = new MainWindow(
-            new StartupService(dbInitializer, subjectRepository, documentRepository),
+            new StartupService(subjectRepository, documentRepository),
             new SubjectService(subjectRepository),
             new DocumentService(documentRepository),
             new StatisticsService(subjectRepository, documentRepository));

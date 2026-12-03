@@ -69,7 +69,7 @@ Was sich seit K1 geändert hat:
 
 | Serviceklasse     | Service-Methode                                | Ruft auf in DataAccess                                         |
 |-------------------|------------------------------------------------|----------------------------------------------------------------|
-| StartupService    | Initialize()                                   | DbInitializer.Initialize() (seit LB1 über das Interface `IDbInitializer`), SubjectRepository.GetAll(), SubjectRepository.Add(), DocumentRepository.Add() |
+| StartupService    | Initialize()                                   | DbInitializer.Initialize(), SubjectRepository.GetAll(), SubjectRepository.Add(), DocumentRepository.Add() |
 | SubjectService    | GetAll()                                       | SubjectRepository.GetAllWithDocuments()                        |
 | SubjectService    | Add(name, teacher)                             | SubjectRepository.NameExists(name), SubjectRepository.Add(subject) |
 | SubjectService    | Delete(subjectId)                              | SubjectRepository.Delete(subjectId)                            |

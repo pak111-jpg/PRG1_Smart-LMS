@@ -7,7 +7,7 @@ namespace SchulApp.Tests;
 public class SubjectServiceTests
 {
     [Fact]
-    public void Add_ValidName_SavesSubjectAndReturnsId()
+    public void Add_ValidName_SavesSubjectInUpperCaseAndReturnsId()
     {
         // Arrange
         var repository = new FakeSubjectRepository();
@@ -19,7 +19,7 @@ public class SubjectServiceTests
         // Assert
         var saved = repository.GetById(subjectId);
         Assert.NotNull(saved);
-        Assert.Equal("Mathematik", saved.Name);
+        Assert.Equal("MATHEMATIK", saved.Name);
         Assert.Equal("T. Muster", saved.Teacher);
     }
 
@@ -35,8 +35,22 @@ public class SubjectServiceTests
 
         // Assert
         var saved = repository.GetById(subjectId)!;
-        Assert.Equal("Mathematik", saved.Name);
+        Assert.Equal("MATHEMATIK", saved.Name);
         Assert.Equal("T. Muster", saved.Teacher);
+    }
+
+    [Fact]
+    public void Add_NameWithUmlaut_SavesUmlautInUpperCase()
+    {
+        // Arrange
+        var repository = new FakeSubjectRepository();
+        var service = new SubjectService(repository);
+
+        // Act
+        int subjectId = service.Add("Französisch", null);
+
+        // Assert
+        Assert.Equal("FRANZÖSISCH", repository.GetById(subjectId)!.Name);
     }
 
     [Fact]
@@ -145,7 +159,7 @@ public class SubjectServiceTests
 
         // Assert
         var saved = repository.GetById(subjectId)!;
-        Assert.Equal("Mathematik", saved.Name);
+        Assert.Equal("MATHEMATIK", saved.Name);
         Assert.Equal("A. Andere", saved.Teacher);
     }
 
@@ -158,10 +172,12 @@ public class SubjectServiceTests
         int subjectId = service.Add("mathematik", "T. Muster");
 
         // Act
-        service.Update(subjectId, "Mathematik", "T. Muster");
+        service.Update(subjectId, "Mathematik", "A. Andere");
 
         // Assert
-        Assert.Equal("Mathematik", repository.GetById(subjectId)!.Name);
+        var saved = repository.GetById(subjectId)!;
+        Assert.Equal("MATHEMATIK", saved.Name);
+        Assert.Equal("A. Andere", saved.Teacher);
     }
 
     [Fact]
@@ -175,7 +191,7 @@ public class SubjectServiceTests
 
         // Act + Assert
         Assert.Throws<ValidationException>(() => service.Update(germanId, "MATHEMATIK", "A. Andere"));
-        Assert.Equal("Deutsch", repository.GetById(germanId)!.Name);
+        Assert.Equal("DEUTSCH", repository.GetById(germanId)!.Name);
     }
 
     [Fact]

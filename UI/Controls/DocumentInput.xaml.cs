@@ -3,7 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using Microsoft.Win32;
 
-namespace SchulApp.Controls;
+namespace SchulApp.UI.Controls;
 
 /// <summary>
 /// User control with the input form for a document (entity 2). Used twice: in the

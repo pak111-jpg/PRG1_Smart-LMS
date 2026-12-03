@@ -6,21 +6,14 @@ namespace SchulApp.DataAccess;
 /// Generic base class: implements the five standard methods of IRepository once
 /// with EF Core. The concrete repository classes inherit from it and only add
 /// what is specific to their entity.
-/// One short-lived context per method, created by the context factory.
+/// Every method creates its own short-lived context and disposes it with using.
 /// </summary>
 public class Repository<T> : IRepository<T> where T : class
 {
-    private readonly IDbContextFactory<AppDbContext> _contextFactory;
-
-    public Repository(IDbContextFactory<AppDbContext> contextFactory)
-    {
-        _contextFactory = contextFactory;
-    }
-
     /// <summary>A new context for exactly one repository method - dispose it with using.</summary>
     protected AppDbContext CreateContext()
     {
-        return _contextFactory.CreateDbContext();
+        return new AppDbContext();
     }
 
     /// <summary>

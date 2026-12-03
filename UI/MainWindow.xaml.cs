@@ -4,7 +4,7 @@ using System.Windows.Input;
 using SchulApp.Dtos;
 using SchulApp.Services;
 
-namespace SchulApp;
+namespace SchulApp.UI;
 
 /// <summary>
 /// Code-behind: only UI logic and calls to the service layer.
