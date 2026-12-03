@@ -26,3 +26,6 @@ TestResults/
 appsettings.json
 appsettings.*.json
 !appsettings.Example.json
+
+# Local settings of the AI coding assistant
+.claude/
