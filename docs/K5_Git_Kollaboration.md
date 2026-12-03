@@ -1,12 +1,15 @@
 # K5 - Git und Kollaboration
 
+> Hinweis: Nach K5 wurde der Code auf englische Bezeichner umgestellt; dieses Dokument verwendet
+> die heutigen Namen. Die Zuordnung steht in [Englische_Bezeichner.md](Englische_Bezeichner.md).
+
 K5 macht den Weg von K0 bis K4 im Git-Verlauf sichtbar. An der App selbst ändert sich
 nur eine Kleinigkeit (Einstellungsdatei, siehe B2) - sie dient gleichzeitig als "kleine,
 echte Anpassung" für den Pull-Request-Workflow (B3).
 
 ## B1 - Git-Verlauf
 
-Stand von `main` (nur Merge-Commits, `git log --first-parent main`):
+Stand von `main` am Ende von K5 (nur Merge-Commits, `git log --first-parent main`):
 
 | Merge-Commit | Datum | Pull Request | Branch | K-Schritt |
 |--------------|-------|--------------|--------|-----------|
@@ -18,6 +21,8 @@ Stand von `main` (nur Merge-Commits, `git log --first-parent main`):
 | `ba07f34` | 13.11.2026 | #5 | `feature/k2-efcore-abschluss` | K2 Challenge |
 | `0f081b4` | 13.11.2026 | #6 | `feature/k3-interfaces-repository` | K3 |
 | `d469e8f` | 13.11.2026 | #7 | `feature/k4-cleancode-testing` | K4 |
+| `af3b6cf` | 13.11.2026 | #8 | `feature/k5-git-workflow` | K5 |
+| `959102b` | 13.11.2026 | #9 | `feature/k5-konflikt-a` | K5 Merge-Konflikt (B4) |
 
 Befund:
 
@@ -44,7 +49,7 @@ Befund:
 **Umgesetzt:**
 
 - `appsettings.Example.json` mit Platzhalter angelegt.
-- `DataAccess/Datenbankeinstellungen.cs`: Liegt neben der App eine `appsettings.json`,
+- `DataAccess/DatabaseSettings.cs`: Liegt neben der App eine `appsettings.json`,
   gilt deren Wert `ConnectionStrings:SchulApp`; sonst die lokale SQLite-Datei wie bisher.
   Der feste Text in `DbInitializer` ist entfallen.
 - `.gitignore` ergänzt: `appsettings.json` und `appsettings.*.json` (ausser der
@@ -58,11 +63,17 @@ Verbindungszeichenfolge nur in der lokalen `appsettings.json`.
 Der Branch `feature/k5-git-workflow` enthält eine kleine, echte Anpassung (B2) und wird
 wie die vorherigen Schritte als Pull Request nach `main` gestellt.
 
-- Pull Request: _TODO Team: Link_
-- Erstellt von: _TODO Team_
-- Review durch: _TODO Team_ (nicht dieselbe Person)
-- Kommentare aus dem Review und was daraufhin geändert wurde: _TODO Team_
-- Gemergt durch die reviewende Person: _TODO Team: ja/nein_
+- Pull Request: [#8](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/8)
+- Erstellt von: `parwarr`
+- Review durch: kein Review durch eine zweite Person. Der Pull Request hat keine Kommentare.
+- Gemergt von: `parwarr`, also von derselben Person, die ihn erstellt hat.
+
+Damit ist der Ablauf (Branch, Push, Pull Request, Merge) geübt, die Vorgabe "wer den Code
+geschrieben hat, merged ihn nicht selbst" aber nicht erfüllt. Dasselbe gilt für die Pull
+Requests #2 bis #9. Näher an der Vorgabe war [#1](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/1): erstellt am 18.09.2026 von
+`felixleifstalder` mit einer ausführlichen Beschreibung (Was, Kontrolle, Test, "Bitte
+gegenlesen"), gemergt am 21.09.2026 von `pak111-jpg`. Schriftliche Review-Kommentare gibt
+es aber auch dort nicht.
 
 Vorschlag für die Pull-Request-Beschreibung:
 
@@ -125,18 +136,31 @@ Der Graph zeigt, dass `d3d1a70` und `1c30aa1` vom selben Stand von `main` abzwei
 im Merge-Commit `62bf24c` wieder zusammenlaufen; die beiden `git show` zeigen, dass
 beide dieselbe Zeile ändern.
 
-- Pull Request nach `main`: _TODO Team: Link_
-- Grösste Hürde und was ihr daraus mitnehmt: _TODO Team_
+- Pull Request nach `main`: [#9](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/9)
+- Auffällig beim Lösen: Im Merge-Editor stand im Resultat zunächst weder Variante A noch
+  B, sondern der alte Text von `main` (siehe Screenshot). Erst "Accept Current" hat
+  Variante A übernommen. Man muss sich also aktiv für eine Seite entscheiden; der Editor
+  wählt nichts von selbst.
 
 ## Vertiefung: Lernweg dokumentieren
 
 `README.md` im Wurzelverzeichnis fasst den Lernweg K0-K5 mit Branches, wichtigsten
-Commits und Links auf die Pull Requests #1 bis #7 zusammen. Der Link auf den
-K5-Pull-Request ist dort noch als TODO markiert.
+Commits und Links auf die Pull Requests #1 bis #9 zusammen.
 
 ## Challenge: Versionen taggen
 
-Noch nicht gesetzt. Befehle (annotierte Tags auf die Merge-Commits von `main`):
+Gesetzt und gepusht: sechs annotierte Tags auf den Merge-Commits von `main`.
+
+| Tag | Commit | Stand |
+|-----|--------|-------|
+| `v1.0-k0` | `37716b2` | K0 mit WPF-Vertiefung und KI-Protokoll |
+| `v1.0-k1` | `5578c06` | Schichtenarchitektur |
+| `v1.0-k2` | `ba07f34` | EF Core |
+| `v1.0-k3` | `0f081b4` | Interfaces, Repository, DTOs |
+| `v1.0-k4` | `d469e8f` | Clean Code und Unit Tests |
+| `v1.0-k5` | `af3b6cf` | Git-Workflow |
+
+Verwendete Befehle:
 
 ```
 git tag -a v1.0-k0 37716b2 -m "K0 abgeschlossen: App, WPF-Vertiefung, KI-Protokoll"
@@ -144,10 +168,12 @@ git tag -a v1.0-k1 5578c06 -m "K1 abgeschlossen: Schichtenarchitektur"
 git tag -a v1.0-k2 ba07f34 -m "K2 abgeschlossen: EF Core"
 git tag -a v1.0-k3 0f081b4 -m "K3 abgeschlossen: Interfaces, Repository, DTOs"
 git tag -a v1.0-k4 d469e8f -m "K4 abgeschlossen: Clean Code und Unit Tests"
+git tag -a v1.0-k5 af3b6cf -m "K5 abgeschlossen: Git-Workflow"
 git push origin --tags
 ```
 
-`v1.0-k5` folgt auf den Merge-Commit des K5-Pull-Requests.
+Die Merge-Konflikt-Übung (#9) und die Umstellung auf englische Bezeichner liegen nach
+`v1.0-k5` und haben keinen eigenen Tag.
 
 **Wofür Tags nützlich sind:** Eine Commit-Message beschreibt, was sich in genau diesem
 Commit geändert hat. Ein Tag gibt einem bestimmten Stand des ganzen Projekts einen
@@ -160,7 +186,7 @@ verschieben sich nicht, wenn weitere Commits dazukommen - im Unterschied zu eine
 
 | Punkt | Stand |
 |-------|-------|
-| `main` ist stabil, die App startet fehlerfrei | _TODO Team: mit .NET 10 bestätigen_ (geprüft wurde in einer Kopie mit .NET 8: App startet, 39 Tests grün) |
+| `main` ist stabil, die App startet fehlerfrei | erfüllt: am 02.12.2026 mit .NET 10 gebaut, App startet, 39 Tests grün |
 | Für K1-K4 ist je ein Branch/Commit sichtbar | erfüllt, siehe B1 |
 | Keine Secrets im Verlauf | erfüllt, siehe B2 |
 | Verlauf ohne Erklärung verständlich | Branch-Namen und Commit-Messages sprechend; README als Einstieg |
@@ -171,14 +197,15 @@ Abschluss des Protokolls aus K0-K4.
 
 | Nr | Thema | Prompt (Kernfrage) | Was die KI geliefert hat | Gut / korrigiert | Gelernt |
 |----|-------|--------------------|--------------------------|------------------|---------|
-| K5-1 | Verlauf und Secrets prüfen (B1, B2) | "Weiter mit K5" - K5-Unterlagen als Vorgabe. | Auswertung von `git log` über alle Branches, Suche nach Secrets und versehentlich versionierten Dateien: keine Treffer. | _TODO Team_ | _TODO Team_ |
-| K5-2 | .gitignore und Einstellungsdatei (B2, Prompt 3) | Teil von K5-1. | Ergänzungen in `.gitignore`, `appsettings.Example.json`, Klasse `Datenbankeinstellungen` mit vier Tests. | _TODO Team_ | _TODO Team_ |
-| K5-3 | README, PR-Beschreibung, Tags (Vertiefung, Challenge, Prompt 2) | Teil von K5-1. | `README.md` mit Lernweg, Vorschlag für die PR-Beschreibung, Tag-Befehle. | _TODO Team_ | _TODO Team_ |
-| K5-4 | Merge-Konflikt verstehen (Prompt 1) | _TODO Team: nach der Übung in B4_ | _TODO_ | _TODO_ | _TODO_ |
+| K5-1 | Verlauf und Secrets prüfen (B1, B2) | "Weiter mit K5" - K5-Unterlagen als Vorgabe. | Auswertung von `git log` über alle Branches, Suche nach Secrets und versehentlich versionierten Dateien: keine Treffer. | Gut: Geprüft wurde die ganze Historie über alle Branches, nicht nur der aktuelle Stand. Korrigiert werden musste nichts, es gab keine Treffer. | Ein gelöschtes Secret bleibt in älteren Commits sichtbar; deshalb muss man die Historie durchsuchen und nicht nur die Dateien. |
+| K5-2 | .gitignore und Einstellungsdatei (B2, Prompt 3) | Teil von K5-1. | Ergänzungen in `.gitignore`, `appsettings.Example.json`, Klasse `DatabaseSettings` mit vier Tests. | Gut: Ohne `appsettings.json` verhält sich die App wie vorher. Einordnung: Die App hat kein echtes Secret; die Einstellungsdatei zeigt das Prinzip für den Fall einer Server-Datenbank. | Ins Repository gehört nur die Vorlage mit Platzhalter; die echte Datei steht in `.gitignore`. |
+| K5-3 | README, PR-Beschreibung, Tags (Vertiefung, Challenge, Prompt 2) | Teil von K5-1. | `README.md` mit Lernweg, Vorschlag für die PR-Beschreibung, Tag-Befehle. | Gut: Der Lernweg ist im README mit Branch, Pull Request und Tag pro Schritt verlinkt. Korrigiert: Die Doku behauptete noch "Tags nicht gesetzt" und hatte keine Links auf #8 und #9; das wurde beim Durchsehen am 03.12.2026 nachgeführt. | Ein Tag gibt einem Stand einen festen Namen; anders als ein Branch verschiebt er sich nicht. |
+| K5-4 | Merge-Konflikt verstehen (Prompt 1) | "dann lass uns das kurz machen und auffweisbar machen im git" | Zwei Varianten derselben Zeile, die Git-Befehle für beide Branches und eine Erklärung der Konflikt-Marker, bevor wir eine Seite gewählt haben. Welche Variante gilt, hat die KI uns gefragt und nicht selbst entschieden. | Gut: Die Befehle haben wir selbst ausgeführt und den Konflikt selbst im Merge-Editor gelöst. Abweichung: Die KI wollte eine eigene Merge-Message vorschlagen, der Merge war aber über "Complete Merge" schon mit der Standard-Message committet. | Ein Konflikt entsteht nur, wenn beide Branches dieselbe Zeile gegenüber dem gemeinsamen Ausgangsstand ändern. |
+| K5-5 | Code auf Englisch umstellen (nach K5) | "ändere die basis auf englisch [...] mache es korrekt auf englisch der code bleibt ja der selber nur der text wird geändert" - mit der Vorgabe, zuerst einen Branch anzulegen. | Alle Bezeichner und Kommentare auf Englisch, eine Migration für Tabellen und Spalten, nachgeführte Doku (siehe `Englische_Bezeichner.md`). | Korrigiert: EF Core hatte für die Umbenennung "Tabellen löschen und neu anlegen" generiert; die KI hat das beim Lesen der Migration bemerkt und auf "Daten kopieren" umgeschrieben. Nachgebessert auf unsere Rückfrage: Die Doku war zuerst nur teilweise angepasst. | Nach einem grossen Umbau die Doku vollständig gegenlesen - veraltete Aussagen fallen sonst nicht auf. |
 
 Fragen aus Kapitel 7 - bitte aus eigener Erfahrung beantworten:
 
-- **Welche Prompts habt ihr verwendet, um Konflikte zu verstehen oder PR-Texte zu formulieren?** _TODO Team_
-- **Wie ist der Pull-Request-Workflow in der Gruppe gelaufen - was hat das Review gebracht?** _TODO Team_
-- **Was war die grösste Hürde beim Merge-Konflikt - und wie habt ihr sie gelöst?** _TODO Team_
-- **Zeigt der gesamte Git-Verlauf von K0 bis K5 euren Lernweg nachvollziehbar? Was würdet ihr rückblickend anders machen?** _TODO Team_
+- **Welche Prompts habt ihr verwendet, um Konflikte zu verstehen oder PR-Texte zu formulieren?** Für den Konflikt den Prompt aus K5-4; die Marker hat die KI erklärt, bevor wir gewählt haben. Den Vorschlag für die PR-Beschreibung (Abschnitt B3) hat die KI ohne eigenen Prompt mitgeliefert; die Pull Requests selbst haben die von GitHub vorgeschlagenen Titel.
+- **Wie ist der Pull-Request-Workflow in der Gruppe gelaufen - was hat das Review gebracht?** Technisch lief er bei allen neun Pull Requests durch. Von einer zweiten Person gemergt wurde aber nur #1, drei Tage nach dem Erstellen; #2 bis #9 wurden von derselben Person erstellt und gemergt. Schriftliche Review-Kommentare gibt es bei keinem. Einen Nutzen aus dem Review können wir deshalb nicht belegen. Das ist die grösste Lücke in unserer Zusammenarbeit.
+- **Was war die grösste Hürde beim Merge-Konflikt - und wie habt ihr sie gelöst?** Zu verstehen, was der Merge-Editor zeigt: links die hereinkommende Variante, rechts die eigene, unten ein Resultat, das zunächst keiner der beiden entsprach. Gelöst mit "Accept Current" für Variante A und "Complete Merge". Der Konflikt selbst war absichtlich klein gehalten, eine einzige Zeile.
+- **Zeigt der gesamte Git-Verlauf von K0 bis K5 euren Lernweg nachvollziehbar? Was würdet ihr rückblickend anders machen?** Die Reihenfolge der Schritte ist nachvollziehbar: ein Branch, ein Pull Request und ein Tag pro Schritt. Nicht sichtbar ist der zeitliche Verlauf: K0 ist ein einziger Upload, K1 und K2 wurden am selben Tag committet, und K3 bis K5 samt den Nachträgen wurden alle am 13.11.2026 gemergt. Anders machen würden wir vier Dinge: den Branch vor der Arbeit anlegen, jeden Pull Request von einer zweiten Person prüfen und mergen lassen, das KI-Protokoll laufend führen statt nachträglich (die Prompts von K0 bis K2 sind verloren), und die Schritte über die Wochen verteilt abschliessen statt am Ende.
