@@ -5,10 +5,10 @@ using SchulApp.Services;
 namespace SchulApp;
 
 /// <summary>
-/// Entry point of the app and the only place that knows all layers: the concrete
-/// repository classes are created here and passed to the services through their
-/// constructors as interfaces (dependency injection by hand). The windows only
-/// receive ready-made services.
+/// Startpunkt der App und der einzige Ort, der alle Schichten kennt: Hier werden
+/// die konkreten Repository-Klassen erzeugt und den Services über den Konstruktor
+/// als Interface übergeben (Dependency Injection von Hand). Die Fenster bekommen
+/// nur fertige Services.
 /// </summary>
 public partial class App : Application
 {
@@ -16,15 +16,15 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
-        ISubjectRepository subjectRepository = new SubjectRepository();
-        IDocumentRepository documentRepository = new DocumentRepository();
+        IFachRepository fachRepository = new FachRepository();
+        IDokumentRepository dokumentRepository = new DokumentRepository();
 
-        var mainWindow = new MainWindow(
-            new StartupService(subjectRepository, documentRepository),
-            new SubjectService(subjectRepository),
-            new DocumentService(documentRepository),
-            new StatisticsService(subjectRepository, documentRepository));
+        var hauptfenster = new MainWindow(
+            new StartService(fachRepository, dokumentRepository),
+            new FachService(fachRepository),
+            new DokumentService(dokumentRepository),
+            new AuswertungService(fachRepository, dokumentRepository));
 
-        mainWindow.Show();
+        hauptfenster.Show();
     }
 }

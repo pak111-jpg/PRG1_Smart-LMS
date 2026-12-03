@@ -16,49 +16,53 @@ namespace SchulApp.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.12");
 
-            modelBuilder.Entity("SchulApp.Models.Document", b =>
+            modelBuilder.Entity("SchulApp.Models.Dokument", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("DueDate")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("FilePath")
-                        .HasColumnType("TEXT");
-
-                    b.Property<bool>("IsSubmitted")
+                    b.Property<bool>("Abgegeben")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("SubjectId")
+                    b.Property<string>("Dateipfad")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("FachId")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("Title")
+                    b.Property<string>("Frist")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Titel")
                         .IsRequired()
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
 
-                    b.Property<string>("Type")
+                    b.Property<string>("Typ")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("DueDate");
+                    b.HasIndex("FachId");
 
-                    b.HasIndex("SubjectId");
+                    b.HasIndex("Frist");
 
-                    b.ToTable("Document", (string)null);
+                    b.ToTable("Dokument", (string)null);
                 });
 
-            modelBuilder.Entity("SchulApp.Models.Subject", b =>
+            modelBuilder.Entity("SchulApp.Models.Fach", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("CreatedAt")
+                    b.Property<string>("Erstellt")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Lehrperson")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
@@ -67,29 +71,25 @@ namespace SchulApp.Migrations
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
 
-                    b.Property<string>("Teacher")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
                     b.HasKey("Id");
 
-                    b.ToTable("Subject", (string)null);
+                    b.ToTable("Fach", (string)null);
                 });
 
-            modelBuilder.Entity("SchulApp.Models.Document", b =>
+            modelBuilder.Entity("SchulApp.Models.Dokument", b =>
                 {
-                    b.HasOne("SchulApp.Models.Subject", "Subject")
-                        .WithMany("Documents")
-                        .HasForeignKey("SubjectId")
+                    b.HasOne("SchulApp.Models.Fach", "Fach")
+                        .WithMany("Dokumente")
+                        .HasForeignKey("FachId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Subject");
+                    b.Navigation("Fach");
                 });
 
-            modelBuilder.Entity("SchulApp.Models.Subject", b =>
+            modelBuilder.Entity("SchulApp.Models.Fach", b =>
                 {
-                    b.Navigation("Documents");
+                    b.Navigation("Dokumente");
                 });
 #pragma warning restore 612, 618
         }
