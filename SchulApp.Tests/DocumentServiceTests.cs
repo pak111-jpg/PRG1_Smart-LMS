@@ -18,13 +18,13 @@ public class DocumentServiceTests
         var dueDate = new DateTime(2030, 5, 17);
 
         // Act
-        var document = service.Add("Serie 1", DocumentTypes.Project, null, dueDate, SubjectId);
+        var document = service.Add("Serie 1", DocumentTypes.Exam, null, dueDate, SubjectId);
 
         // Assert
         var saved = repository.GetById(document.Id);
         Assert.NotNull(saved);
         Assert.Equal("Serie 1", saved.Title);
-        Assert.Equal(DocumentTypes.Project, saved.Type);
+        Assert.Equal(DocumentTypes.Exam, saved.Type);
         Assert.Equal("2030-05-17", saved.DueDate);
         Assert.Equal(SubjectId, saved.SubjectId);
         Assert.False(saved.IsSubmitted, "A new document must not already be submitted");
@@ -183,7 +183,7 @@ public class DocumentServiceTests
         {
             Id = documentId,
             Title = "  Serie 1 (korrigiert) ",
-            Type = DocumentTypes.Project,
+            Type = DocumentTypes.Exam,
             FilePath = @"C:\Schule\serie1.pdf",
             DueDate = new DateTime(2030, 6, 1)
         };
@@ -194,7 +194,7 @@ public class DocumentServiceTests
         // Assert
         var saved = repository.GetById(documentId)!;
         Assert.Equal("Serie 1 (korrigiert)", saved.Title);
-        Assert.Equal(DocumentTypes.Project, saved.Type);
+        Assert.Equal(DocumentTypes.Exam, saved.Type);
         Assert.Equal(@"C:\Schule\serie1.pdf", saved.FilePath);
         Assert.Equal("2030-06-01", saved.DueDate);
         Assert.True(saved.IsSubmitted, "Editing must not reset the submission status");
@@ -362,5 +362,92 @@ public class DocumentServiceTests
 
         // Assert
         Assert.Null(repository.GetById(documentId));
+    }
+
+    [Fact]
+    public void GetDocumentTypes_ReturnsOnlyAssignmentAndExam()
+    {
+        // Arrange
+        var service = new DocumentService(new FakeDocumentRepository());
+
+        // Act
+        var types = service.GetDocumentTypes();
+
+        // Assert
+        Assert.Equal(new[] { DocumentTypes.Assignment, DocumentTypes.Exam }, types);
+    }
+
+    [Theory]
+    [InlineData("Notizen")]
+    [InlineData("Skript")]
+    [InlineData("Projekt")]
+    public void Add_RemovedType_ThrowsValidationException(string removedType)
+    {
+        // Arrange
+        var repository = new FakeDocumentRepository();
+        var service = new DocumentService(repository);
+
+        // Act + Assert
+        Assert.Throws<ValidationException>(() => service.Add("Serie 1", removedType, null, null, SubjectId));
+        Assert.Empty(repository.GetAll());
+    }
+
+    [Fact]
+    public void GetFilePathToOpen_ExistingFile_ReturnsFullPath()
+    {
+        // Arrange
+        var service = new DocumentService(new FakeDocumentRepository());
+        string filePath = Path.GetTempFileName();
+        try
+        {
+            int documentId = service.Add("Serie 1", null, filePath, null, SubjectId).Id;
+
+            // Act
+            string pathToOpen = service.GetFilePathToOpen(documentId);
+
+            // Assert
+            Assert.Equal(filePath, pathToOpen);
+        }
+        finally
+        {
+            File.Delete(filePath);
+        }
+    }
+
+    [Fact]
+    public void GetFilePathToOpen_DocumentWithoutFile_ThrowsValidationException()
+    {
+        // Arrange
+        var service = new DocumentService(new FakeDocumentRepository());
+        int documentId = service.Add("Serie 1", null, null, null, SubjectId).Id;
+
+        // Act + Assert
+        var exception = Assert.Throws<ValidationException>(() => service.GetFilePathToOpen(documentId));
+        Assert.Equal(DocumentService.MessageNoFileLinked, exception.Message);
+    }
+
+    [Fact]
+    public void GetFilePathToOpen_FileNoLongerExists_ThrowsValidationException()
+    {
+        // Arrange
+        var service = new DocumentService(new FakeDocumentRepository());
+        string missingFile = Path.Combine(Path.GetTempPath(), $"schulapp-{Guid.NewGuid()}.pdf");
+        int documentId = service.Add("Serie 1", null, missingFile, null, SubjectId).Id;
+
+        // Act + Assert
+        var exception = Assert.Throws<ValidationException>(() => service.GetFilePathToOpen(documentId));
+        Assert.Contains(missingFile, exception.Message);
+    }
+
+    [Fact]
+    public void GetFilePathToOpen_NonExistingDocument_ThrowsValidationException()
+    {
+        // Arrange
+        var service = new DocumentService(new FakeDocumentRepository());
+        int unknownId = 999;
+
+        // Act + Assert
+        var exception = Assert.Throws<ValidationException>(() => service.GetFilePathToOpen(unknownId));
+        Assert.Equal(DocumentService.MessageDocumentNotFound, exception.Message);
     }
 }

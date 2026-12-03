@@ -66,6 +66,7 @@
                     <MenuItem Header="D_okument">
                         <MenuItem Header="_Neues Dokument" Click="MnuNewDocument_Click"/>
                         <MenuItem Header="Ausgewähltes Dokument _bearbeiten…" Click="MnuEditDocument_Click"/>
+                        <MenuItem Header="_Datei des ausgewählten Dokuments öffnen" Click="MnuOpenFile_Click"/>
                         <MenuItem Header="_Alle Dokumente…" Click="MnuAllDocuments_Click"/>
                     </MenuItem>
                     <MenuItem Header="_Auswertung">
@@ -277,8 +278,31 @@
                                                 <StackPanel VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding Title}" FontWeight="SemiBold"
                                                                FontSize="13" TextTrimming="CharacterEllipsis"/>
+                                                    <!-- Without a file: plain placeholder. With a file: link that opens it. -->
                                                     <TextBlock Text="{Binding FileDisplay}" FontSize="11"
-                                                               Foreground="#FF9AA0B0" TextTrimming="CharacterEllipsis"/>
+                                                               Foreground="#FF9AA0B0" TextTrimming="CharacterEllipsis">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding HasFile}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                    <Button Content="{Binding FileDisplay}" ToolTip="Datei öffnen"
+                                                            Click="BtnOpenFile_Click">
+                                                        <Button.Style>
+                                                            <Style TargetType="Button" BasedOn="{StaticResource ButtonLink}">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding HasFile}" Value="False">
+                                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Button.Style>
+                                                    </Button>
                                                 </StackPanel>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>

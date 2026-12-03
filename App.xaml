@@ -177,6 +177,22 @@
             </Setter>
         </Style>
 
+        <!-- Text link, e.g. the file name in a table row -->
+        <Style x:Key="ButtonLink" TargetType="Button">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                   TextDecorations="Underline" TextTrimming="CharacterEllipsis"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- ===== Subject list ===== -->
         <Style x:Key="SubjectItem" TargetType="ListBoxItem">
             <Setter Property="Padding" Value="0"/>

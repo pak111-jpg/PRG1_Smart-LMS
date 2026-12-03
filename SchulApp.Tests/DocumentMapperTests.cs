@@ -131,7 +131,7 @@ public class DocumentMapperTests
         {
             Id = 7,
             Title = "Projektdokumentation",
-            Type = DocumentTypes.Project,
+            Type = DocumentTypes.Exam,
             FilePath = @"C:\Schule\PRG\doku.docx",
             DueDate = "2026-11-17",
             IsSubmitted = false,
@@ -145,6 +145,7 @@ public class DocumentMapperTests
         Assert.Equal(7, dto.Id);
         Assert.Equal("PRG I", dto.SubjectName);
         Assert.Equal("doku.docx", dto.FileDisplay);
+        Assert.True(dto.HasFile, "A document with a file path must be marked as having a file");
         Assert.Equal("17.11.2026", dto.DueDateDisplay);
         Assert.Equal("in 4 Tagen", dto.RemainingText);
         Assert.Equal(DocumentMapper.TextOpen, dto.StatusText);
@@ -160,7 +161,7 @@ public class DocumentMapperTests
         {
             Id = 7,
             Title = "Projektdokumentation",
-            Type = DocumentTypes.Project,
+            Type = DocumentTypes.Exam,
             FilePath = @"C:\Schule\PRG\doku.docx",
             DueDate = "2026-11-17"
         };
@@ -171,7 +172,7 @@ public class DocumentMapperTests
         // Assert
         Assert.Equal(7, dto.Id);
         Assert.Equal("Projektdokumentation", dto.Title);
-        Assert.Equal(DocumentTypes.Project, dto.Type);
+        Assert.Equal(DocumentTypes.Exam, dto.Type);
         Assert.Equal(@"C:\Schule\PRG\doku.docx", dto.FilePath);
         Assert.Equal(new DateTime(2026, 11, 17), dto.DueDate);
     }

@@ -9,13 +9,10 @@ public static class DocumentTypes
 {
     public const string Assignment = "Auftrag";
     public const string Exam = "Prüfung";
-    public const string Notes = "Notizen";
-    public const string Script = "Skript";
-    public const string Project = "Projekt";
 
     /// <summary>Used when no type is given while filing a document.</summary>
     public const string Default = Assignment;
 
     /// <summary>All types in the order of the selection list.</summary>
-    public static IReadOnlyList<string> All { get; } = new[] { Assignment, Exam, Notes, Script, Project };
+    public static IReadOnlyList<string> All { get; } = new[] { Assignment, Exam };
 }

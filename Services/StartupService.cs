@@ -39,8 +39,8 @@ public class StartupService
         int dataStructuresId = CreateSubject("LDS II", "A. Marti");
 
         CreateDocument("Übung 4 – Schleifen", DocumentTypes.Assignment, today.AddDays(-2), programmingId);
-        CreateDocument("Projektdokumentation", DocumentTypes.Project, today.AddDays(4), programmingId);
-        CreateDocument("Zusammenfassung Kapitel 1–3", DocumentTypes.Notes, null, programmingId);
+        CreateDocument("Projektdokumentation", DocumentTypes.Assignment, today.AddDays(4), programmingId);
+        CreateDocument("Zusammenfassung Kapitel 1–3", DocumentTypes.Assignment, null, programmingId);
         CreateDocument("Fallstudie Datenschutz", DocumentTypes.Assignment, today.AddDays(1), securityId);
         CreateDocument("Vorbereitung Prüfung", DocumentTypes.Exam, today.AddDays(11), dataStructuresId);
     }

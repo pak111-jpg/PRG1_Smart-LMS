@@ -26,6 +26,7 @@ public static class DocumentMapper
             Type = document.Type,
             SubjectName = document.Subject?.Name ?? string.Empty,
             FileDisplay = GetFileDisplay(document.FilePath),
+            HasFile = !string.IsNullOrWhiteSpace(document.FilePath),
             HasDueDate = document.HasDueDate,
             DueDateDisplay = document.DueDateAsDate?.ToString(DueDateDisplayFormat) ?? DisplayTexts.NoValue,
             RemainingText = GetRemainingText(document.DueDateAsDate, today),
