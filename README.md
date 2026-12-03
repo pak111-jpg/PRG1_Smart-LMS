@@ -38,7 +38,8 @@ kopiert `appsettings.Example.json` nach `appsettings.json` und passt den Wert an
 | K4 | Clean Code, xUnit-Tests mit Fake-Repositories | `feature/k4-cleancode-testing` | [#7](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/7) | `v1.0-k4` |
 | K5 | Git-Workflow: README, .gitignore, Einstellungsdatei, Tags | `feature/k5-git-workflow` | [#8](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/8) | `v1.0-k5` |
 | K5 | Merge-Konflikt provoziert und gelöst | `feature/k5-konflikt-a`, `feature/k5-konflikt-b` | [#9](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/9) | - |
-| danach | Code auf englische Bezeichner umgestellt, Schema-Migration | `refactor/english-naming` | Pull Request dieses Branches | - |
+| danach | Code auf englische Bezeichner umgestellt, Schema-Migration | `refactor/english-naming` | [#10](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/10), zurückgenommen mit [#12](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/12) | - |
+| danach | Englische Bezeichner erneut eingebracht, zum Review gestellt | `refactor/english-naming-v2` | Pull Request dieses Branches | - |
 
 Die Basis von K1 und K2 entstand im September/Oktober; die Vertiefungen und Challenges
 dazu wurden später in eigenen Branches (`...-abschluss`) nachgezogen. Deshalb erscheinen

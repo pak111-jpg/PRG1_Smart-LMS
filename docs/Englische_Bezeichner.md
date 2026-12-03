@@ -1,7 +1,9 @@
 # Umstellung auf englische Bezeichner
 
 Nach K5 wurde der Code vollständig auf englische Bezeichner und Kommentare umgestellt
-(Branch `refactor/english-naming`). Architektur und Verhalten sind unverändert.
+(Branch `refactor/english-naming`, Pull Request [#10](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/10)). Der Merge wurde zurückgenommen
+([#12](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/12)), weil er ohne Review erfolgt war; derselbe Inhalt liegt jetzt auf
+`refactor/english-naming-v2`. Architektur und Verhalten sind unverändert.
 
 ## Warum
 

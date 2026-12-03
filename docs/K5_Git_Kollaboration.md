@@ -24,6 +24,16 @@ Stand von `main` am Ende von K5 (nur Merge-Commits, `git log --first-parent main
 | `af3b6cf` | 13.11.2026 | #8 | `feature/k5-git-workflow` | K5 |
 | `959102b` | 13.11.2026 | #9 | `feature/k5-konflikt-a` | K5 Merge-Konflikt (B4) |
 
+Nach K5 kamen dazu:
+
+| Merge-Commit | Datum | Pull Request | Branch | Inhalt |
+|--------------|-------|--------------|--------|--------|
+| `feac47b` | 03.12.2026 | #10 | `refactor/english-naming` | Code auf englische Bezeichner umgestellt |
+| `09f7105` | 03.12.2026 | #12 | `revert-10-refactor/english-naming` | Revert von #10 |
+| folgt | - | folgt | `refactor/english-naming-v2` | englische Bezeichner erneut, zum Review gestellt |
+
+Pull Request #11 (`feature/lb1-feedback`) wurde am 03.12.2026 ohne Merge geschlossen.
+
 Befund:
 
 - Jeder Umbauschritt K1-K4 ist als eigener Branch nach dem Schema `feature/kN-thema`
@@ -70,7 +80,7 @@ wie die vorherigen Schritte als Pull Request nach `main` gestellt.
 
 Damit ist der Ablauf (Branch, Push, Pull Request, Merge) geübt, die Vorgabe "wer den Code
 geschrieben hat, merged ihn nicht selbst" aber nicht erfüllt. Dasselbe gilt für die Pull
-Requests #2 bis #9. Näher an der Vorgabe war [#1](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/1): erstellt am 18.09.2026 von
+Requests #2 bis #9 und #12. Näher an der Vorgabe war [#1](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/1): erstellt am 18.09.2026 von
 `felixleifstalder` mit einer ausführlichen Beschreibung (Was, Kontrolle, Test, "Bitte
 gegenlesen"), gemergt am 21.09.2026 von `pak111-jpg`. Schriftliche Review-Kommentare gibt
 es aber auch dort nicht.
@@ -83,6 +93,24 @@ Vorschlag für die Pull-Request-Beschreibung:
 > verhält sich die App wie bisher.
 > **Bitte prüfen:** Startet die App ohne `appsettings.json` unverändert? Wird eine
 > lokale `appsettings.json` von Git ignoriert (`git status`)?
+
+### Nachtrag: Pull Request #10 und der Revert
+
+Bei der Umstellung auf englische Bezeichner sollte das Review nachgeholt werden. Das ist
+beim ersten Versuch nicht gelungen:
+
+| Zeitpunkt | Was passiert ist |
+|-----------|------------------|
+| 03.12.2026, 00:59 | Letzter Push auf `refactor/english-naming`, Pull Request [#10](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/10) erstellt von `parwarr`. |
+| 03.12.2026, 01:03 | [#10](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/10) gemergt über das Konto `pak111-jpg`, vier Minuten später und ohne Kommentar. |
+| 03.12.2026, 12:47 | Merge mit [#12](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/12) zurückgenommen (Revert), damit ein Review stattfinden kann. |
+| danach | Neuer Branch `refactor/english-naming-v2`: Der Revert wird dort rückgängig gemacht (`git revert 0f2cf27`), der Inhalt ist identisch mit #10. |
+
+Ein neuer Pull Request vom alten Branch war nicht möglich. GitHub meldete "There isn't
+anything to compare", weil die Commits von `refactor/english-naming` seit dem Merge von
+#10 in der Historie von `main` stehen. Der Revert entfernt sie nicht, er setzt einen
+neuen Commit obendrauf, der ihre Änderungen umkehrt. Um denselben Inhalt nochmals als
+Pull Request zu stellen, braucht es deshalb einen neuen Commit: den Revert des Reverts.
 
 ## B4 - Merge-Konflikt provozieren und lösen
 
@@ -145,7 +173,7 @@ beide dieselbe Zeile ändern.
 ## Vertiefung: Lernweg dokumentieren
 
 `README.md` im Wurzelverzeichnis fasst den Lernweg K0-K5 mit Branches, wichtigsten
-Commits und Links auf die Pull Requests #1 bis #9 zusammen.
+Commits und Links auf die Pull Requests #1 bis #10 und #12 zusammen.
 
 ## Challenge: Versionen taggen
 
@@ -206,6 +234,6 @@ Abschluss des Protokolls aus K0-K4.
 Fragen aus Kapitel 7 - bitte aus eigener Erfahrung beantworten:
 
 - **Welche Prompts habt ihr verwendet, um Konflikte zu verstehen oder PR-Texte zu formulieren?** Für den Konflikt den Prompt aus K5-4; die Marker hat die KI erklärt, bevor wir gewählt haben. Den Vorschlag für die PR-Beschreibung (Abschnitt B3) hat die KI ohne eigenen Prompt mitgeliefert; die Pull Requests selbst haben die von GitHub vorgeschlagenen Titel.
-- **Wie ist der Pull-Request-Workflow in der Gruppe gelaufen - was hat das Review gebracht?** Technisch lief er bei allen neun Pull Requests durch. Von einer zweiten Person gemergt wurde aber nur #1, drei Tage nach dem Erstellen; #2 bis #9 wurden von derselben Person erstellt und gemergt. Schriftliche Review-Kommentare gibt es bei keinem. Einen Nutzen aus dem Review können wir deshalb nicht belegen. Das ist die grösste Lücke in unserer Zusammenarbeit.
+- **Wie ist der Pull-Request-Workflow in der Gruppe gelaufen - was hat das Review gebracht?** Technisch lief er bei allen Pull Requests durch. Von einer zweiten Person gemergt wurden nur #1, drei Tage nach dem Erstellen, und #10 - dort aber nach vier Minuten und ohne Prüfung, weshalb wir den Merge mit #12 zurückgenommen haben. #2 bis #9 und #12 wurden von derselben Person erstellt und gemergt. Schriftliche Review-Kommentare gibt es bei keinem. Einen Nutzen aus dem Review können wir deshalb nicht belegen. Das ist die grösste Lücke in unserer Zusammenarbeit.
 - **Was war die grösste Hürde beim Merge-Konflikt - und wie habt ihr sie gelöst?** Zu verstehen, was der Merge-Editor zeigt: links die hereinkommende Variante, rechts die eigene, unten ein Resultat, das zunächst keiner der beiden entsprach. Gelöst mit "Accept Current" für Variante A und "Complete Merge". Der Konflikt selbst war absichtlich klein gehalten, eine einzige Zeile.
 - **Zeigt der gesamte Git-Verlauf von K0 bis K5 euren Lernweg nachvollziehbar? Was würdet ihr rückblickend anders machen?** Die Reihenfolge der Schritte ist nachvollziehbar: ein Branch, ein Pull Request und ein Tag pro Schritt. Nicht sichtbar ist der zeitliche Verlauf: K0 ist ein einziger Upload, K1 und K2 wurden am selben Tag committet, und K3 bis K5 samt den Nachträgen wurden alle am 13.11.2026 gemergt. Anders machen würden wir vier Dinge: den Branch vor der Arbeit anlegen, jeden Pull Request von einer zweiten Person prüfen und mergen lassen, das KI-Protokoll laufend führen statt nachträglich (die Prompts von K0 bis K2 sind verloren), und die Schritte über die Wochen verteilt abschliessen statt am Ende.
