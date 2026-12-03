@@ -33,7 +33,7 @@ Nach K5 kamen dazu:
 | `c57cb05` | 03.12.2026 | #13 | `refactor/english-naming-v2` | englische Bezeichner erneut, mit Review |
 
 Pull Request #11 (`feature/lb1-feedback`) wurde am 03.12.2026 ohne Merge geschlossen.
-Derselbe Inhalt kam am 04.12.2026 über `feature/lb1-abgabe` (Pull Request #14) auf den
+Derselbe Inhalt kam am 03.12.2026 über `feature/lb1-abgabe` (Pull Request #14) auf den
 aktuellen Stand von `main`; der einzige Konflikt lag in der Lernweg-Tabelle des README.
 
 Befund:
