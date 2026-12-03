@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Controls;
 using SchulApp.Controls;
 using SchulApp.DataAccess;
@@ -43,6 +44,10 @@ public class WindowSmokeTests
                 Assert.False(documents.Items.IsEmpty, "The documents of the selected subject are missing");
                 Assert.False(dueDates.Items.IsEmpty, "The due date list is empty");
                 Assert.EndsWith("Bereit.", status.Text);
+
+                var input = (DocumentInput)window.FindName("InputForm");
+                AssertFullyVisible(window, window, "BtnAddSubject", "BtnEditSubject", "BtnDeleteSubject");
+                AssertFullyVisible(window, input, "BtnSubmit", "BtnChooseFile");
             }
             finally
             {
@@ -58,6 +63,7 @@ public class WindowSmokeTests
         using var database = new SqliteTestDatabase(applyMigrations: false);
         double columnsWidth = 0;
         double tableWidth = 0;
+        string columnWidths = string.Empty;
 
         WpfTestHost.Run(() =>
         {
@@ -72,6 +78,7 @@ public class WindowSmokeTests
                 var documents = (DataGrid)window.FindName("GrdDocuments");
                 columnsWidth = documents.Columns.Sum(column => column.ActualWidth);
                 tableWidth = documents.ActualWidth;
+                columnWidths = string.Join(", ", documents.Columns.Select(column => $"{column.ActualWidth:F0}"));
             }
             finally
             {
@@ -80,8 +87,9 @@ public class WindowSmokeTests
         });
 
         // Assert
+        Assert.True(columnsWidth > 0, "The column widths were not calculated");
         Assert.True(columnsWidth <= tableWidth + 1,
-            $"The columns need {columnsWidth:F0} px, but the table is only {tableWidth:F0} px wide");
+            $"The columns need {columnsWidth:F0} px ({columnWidths}), but the table is only {tableWidth:F0} px wide");
     }
 
     [Fact]
@@ -94,6 +102,7 @@ public class WindowSmokeTests
         SubjectDto subject = service.GetAll().Single();
         string shownName = string.Empty;
         string shownTeacher = string.Empty;
+        bool isSaveVisible = false;
         bool? dialogResult = null;
 
         WpfTestHost.Run(() =>
@@ -107,6 +116,7 @@ public class WindowSmokeTests
                 shownName = nameBox.Text;
                 shownTeacher = ((TextBox)window.FindName("TxtTeacher")).Text;
                 WpfTestHost.SaveScreenshot(window, "fach-bearbeiten");
+                isSaveVisible = WpfTestHost.IsFullyVisible((Button)window.FindName("BtnSave"), window);
 
                 nameBox.Text = "Mathematik";
                 WpfTestHost.Click((Button)window.FindName("BtnSave"));
@@ -116,6 +126,7 @@ public class WindowSmokeTests
         // Assert
         Assert.Equal("Mathe", shownName);
         Assert.Equal("T. Muster", shownTeacher);
+        Assert.True(isSaveVisible, "The Save button is cut off");
         Assert.True(dialogResult == true, "The dialog was not closed with Save");
         Assert.Equal("Mathematik", repository.GetById(subjectId)!.Name);
     }
@@ -132,6 +143,7 @@ public class WindowSmokeTests
         string shownTitle = string.Empty;
         string? shownType = null;
         DateTime? shownDueDate = null;
+        bool areButtonsVisible = false;
         bool? dialogResult = null;
 
         WpfTestHost.Run(() =>
@@ -146,6 +158,8 @@ public class WindowSmokeTests
                 shownType = input.DocumentType;
                 shownDueDate = input.DueDate;
                 WpfTestHost.SaveScreenshot(window, "dokument-bearbeiten");
+                areButtonsVisible = WpfTestHost.IsFullyVisible((Button)input.FindName("BtnSubmit"), window)
+                                    && WpfTestHost.IsFullyVisible((Button)input.FindName("BtnChooseFile"), window);
 
                 ((TextBox)input.FindName("TxtDocumentTitle")).Text = "Serie 1 (korrigiert)";
                 WpfTestHost.Click((Button)input.FindName("BtnSubmit"));
@@ -156,6 +170,7 @@ public class WindowSmokeTests
         Assert.Equal("Serie 1", shownTitle);
         Assert.Equal(DocumentTypes.Exam, shownType);
         Assert.Equal(dueDate, shownDueDate);
+        Assert.True(areButtonsVisible, "A button of the input form is cut off");
         Assert.True(dialogResult == true, "The dialog was not closed with Save");
 
         var saved = repository.GetById(documentId)!;
@@ -217,6 +232,16 @@ public class WindowSmokeTests
                 window.Close();
             }
         });
+    }
+
+    /// <summary>Checks that the named elements are completely visible in the window.</summary>
+    private static void AssertFullyVisible(Window window, FrameworkElement nameScope, params string[] names)
+    {
+        foreach (string name in names)
+        {
+            var element = (FrameworkElement)nameScope.FindName(name);
+            Assert.True(WpfTestHost.IsFullyVisible(element, window), $"{name} is cut off or outside the window");
+        }
     }
 
     /// <summary>The main window wired like in App.xaml.cs - only the database is in memory.</summary>

@@ -92,6 +92,24 @@ internal static class WpfTestHost
         button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
     }
 
+    /// <summary>
+    /// True if the element lies completely inside the window and got at least the
+    /// space it asked for - otherwise its text would be cut off.
+    /// </summary>
+    public static bool IsFullyVisible(FrameworkElement element, Window window)
+    {
+        window.UpdateLayout();
+        var content = (FrameworkElement)window.Content;
+        Point topLeft = element.TranslatePoint(new Point(0, 0), content);
+        Point bottomRight = element.TranslatePoint(new Point(element.ActualWidth, element.ActualHeight), content);
+
+        return element.IsVisible
+               && element.ActualWidth + 0.5 >= element.DesiredSize.Width
+               && topLeft.X >= -0.5 && topLeft.Y >= -0.5
+               && bottomRight.X <= content.ActualWidth + 0.5
+               && bottomRight.Y <= content.ActualHeight + 0.5;
+    }
+
     /// <summary>Saves what the window shows as a PNG - only if the CI asks for it.</summary>
     public static void SaveScreenshot(Window window, string name)
     {
