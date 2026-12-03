@@ -13,7 +13,7 @@ die DataAccess-Schicht: Die Methodensignaturen blieben unverändert, `Services/`
 | Datei                                | Aufgabe                                                               |
 |--------------------------------------|-----------------------------------------------------------------------|
 | `DataAccess/AppDbContext.cs`         | DbContext mit `DbSet<Subject> Subjects` und `DbSet<Document> Documents`, Verbindung per `UseSqlite`, Beziehung und Tabellennamen in `OnModelCreating` |
-| `Migrations/`                        | Migration `InitialDbCreation` plus Model-Snapshot - daraus entsteht die Datenbank. Später kamen `RenameSchemaToEnglish` und `UniqueUppercaseSubjectName` (Fachnamen gross, eindeutiger Index) dazu. |
+| `Migrations/`                        | Migration plus Model-Snapshot - daraus entsteht die Datenbank. In K2 war das `InitialDbCreation`; seit dem 03.12.2026 gibt es nur noch `InitialCreate` mit dem ganzen heutigen Schema. |
 | `DataAccess/DbInitializer.cs`        | ruft beim Start nur noch `context.Database.Migrate()` auf             |
 | `DataAccess/SubjectRepository.cs`    | LINQ statt SQL (in K2 hiess die Klasse `FachDataAccess`)              |
 | `DataAccess/DocumentRepository.cs`   | LINQ statt SQL, `Include()` für die Fristenübersicht (in K2 `DokumentDataAccess`) |
@@ -49,9 +49,14 @@ mit deutschen Namen: Tabellen `Fach` und `Dokument`, gleiche Spalten, Fremdschl�
 Unterschiede: `Lehrperson` und `Typ` wurden NOT NULL (der Code schrieb dort schon immer
 einen leeren Text statt NULL), `Name` und `Titel` bekamen die Collation NOCASE.
 
-Diese Migration bleibt unverändert im Projekt, weil bestehende Datenbanken sie bereits
-ausgeführt haben. Die zweite Migration `RenameSchemaToEnglish` benennt Tabellen und
-Spalten um (Details in `Englische_Bezeichner.md`).
+Später kamen `RenameSchemaToEnglish` (Details in `Englische_Bezeichner.md`) und
+`UniqueUppercaseSubjectName` dazu. Am 03.12.2026 haben wir alle Migrations gelöscht und
+durch eine einzige ersetzt: `InitialCreate` legt die Tabellen `Subject` und `Document`
+mit den heutigen englischen Namen, dem Fremdschlüssel mit ON DELETE CASCADE und den
+Indizes `IX_Document_DueDate`, `IX_Document_SubjectId` und `IX_Subject_Name` (eindeutig)
+an. Wir fangen mit einer leeren Datenbank neu an; eine `schulapp.db` aus einem älteren
+Stand muss gelöscht werden, sonst scheitert `Migrate()`, weil die Tabellen schon
+existieren.
 
 ## Vertiefung: Include() und das N+1-Problem
 

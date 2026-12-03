@@ -5,9 +5,6 @@ Abgabefristen im Blick behalten. Dieselbe App wurde von K0 bis K5 Schritt für S
 umgebaut - dieses README fasst den Lernweg anhand der Branches und Pull Requests
 zusammen.
 
-**Für die Bewertung LB1:** [docs/LB1_Uebersicht.md](docs/LB1_Uebersicht.md) ordnet die App
-den fünf Kriterien zu und zeigt, wo der Nachweis jeweils steht.
-
 ## Starten
 
 Voraussetzung: .NET 10 SDK (Windows).
@@ -16,14 +13,15 @@ Voraussetzung: .NET 10 SDK (Windows).
 dotnet run --project SchulApp.csproj
 ```
 
-Tests ausführen (75 Unit Tests):
+Tests ausführen (83 Unit Tests):
 
 ```
 dotnet test
 ```
 
 Die SQLite-Datenbank `schulapp.db` entsteht beim ersten Start neben der App und wird
-über EF-Core-Migrations angelegt. Wer eine andere Datenbankdatei verwenden will,
+über die EF-Core-Migration `InitialCreate` angelegt. Eine `schulapp.db` aus einem
+älteren Stand muss vorher gelöscht werden. Wer eine andere Datenbankdatei verwenden will,
 kopiert `appsettings.Example.json` nach `appsettings.json` und passt den Wert an.
 `appsettings.json` wird nicht versioniert.
 
@@ -89,7 +87,6 @@ SchulApp.sln
 
 ## Dokumentation
 
-- [LB1 - Übersicht für die Bewertung](docs/LB1_Uebersicht.md) mit KI-Protokoll und Reflexion der LB1
 - [Architekturentscheide](docs/Architekturentscheide.md)
 - [K0 - KI-Protokoll und WPF-Vertiefung](docs/K0_KI_Protokoll.md)
 - [K1 - Schichtenarchitektur](docs/K1_Schichtenarchitektur.md)

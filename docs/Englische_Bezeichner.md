@@ -41,6 +41,9 @@ Die Tabellen unten übersetzen die alten Namen in den heutigen Stand.
 
 ## Datenbank
 
+(Stand damals. Am 03.12.2026 wurden alle Migrations durch eine einzige `InitialCreate`
+ersetzt; `RenameSchemaToEnglish` gibt es im Projekt nicht mehr.)
+
 Die Migration `RenameSchemaToEnglish` benennt Tabellen und Spalten um. EF Core hatte
 dafür "Tabelle löschen und neu anlegen" generiert, was alle Daten gelöscht hätte. Die
 Migration wurde deshalb von Hand angepasst: neue Tabellen anlegen, Daten mit
