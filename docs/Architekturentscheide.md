@@ -15,7 +15,7 @@ A6 bis A8 kamen mit der Überarbeitung für die LB1 dazu.
 | A3 | Dependency Injection von Hand in `App.xaml.cs` | alle Schichten |
 | A4 | `IRepository<T>`, Interfaces pro Entität und generische Basisklasse | DataAccess |
 | A5 | DTOs mit Mapping von Hand, keine Entity in der UI | Service / UI |
-| A6 | Ein kurzlebiger `DbContext` pro Methode, erzeugt über `IDbContextFactory` | DataAccess |
+| A6 | Ein kurzlebiger `DbContext` pro Methode | DataAccess |
 | A7 | Lesen ohne Tracking, `Include()` gezielt, kein Lazy Loading | DataAccess |
 | A8 | Regelverletzungen als `ValidationException`, technische Fehler getrennt | Service / UI |
 | A9 | Frist als Text im Format `yyyy-MM-dd` | Datenmodell |
@@ -26,9 +26,9 @@ A6 bis A8 kamen mit der Überarbeitung für die LB1 dazu.
 - **Ausgangslage:** UI, Service und DataAccess müssen getrennt sein; die UI darf die
   Datenbank nicht kennen.
 - **Entscheid:** Die Schichten sind Ordner und Namespaces im WPF-Projekt
-  (`Services/`, `DataAccess/`, `Dtos/`, `Models/`). Die Trennung wird mit einer Suche
-  kontrolliert: Kein Fenster hat `using SchulApp.DataAccess`, nur `App.xaml.cs` als
-  Startpunkt.
+  (`UI/`, `Services/`, `DataAccess/`, dazu `Dtos/` und `Models/`). Die Trennung wird mit
+  einer Suche kontrolliert: Keine Datei in `UI/` hat `using SchulApp.DataAccess`, nur
+  `App.xaml.cs` als Startpunkt.
 - **Alternative:** Ein eigenes Klassenbibliotheks-Projekt pro Schicht (Vertiefung C aus
   K1). Dann würde der Compiler einen falschen Verweis verhindern.
 - **Folgen:** Weniger Projektdateien und einfacheres Bauen. Der Preis ist, dass die
@@ -51,7 +51,7 @@ A6 bis A8 kamen mit der Überarbeitung für die LB1 dazu.
 - **Ausgangslage:** Services sollen ihr Repository nicht selbst erzeugen, sonst sind sie
   nicht ohne Datenbank testbar.
 - **Entscheid:** `App.xaml.cs` ist die einzige Stelle, die alle Schichten kennt (Composition
-  Root). Dort entstehen Context-Factory, Repositories, Initializer und Services; sie werden
+  Root). Dort entstehen Repositories und Services; sie werden
   über Konstruktoren als Interfaces weitergegeben.
 - **Alternative:** Ein DI-Container (`Microsoft.Extensions.DependencyInjection`). Bei vier
   Services und drei Repositories wäre das mehr Aufwand als Nutzen.
@@ -83,20 +83,22 @@ A6 bis A8 kamen mit der Überarbeitung für die LB1 dazu.
 - **Folgen:** Mehr Klassen, aber jede Anzeigeregel ist an einer Stelle und testbar. Warum
   welche Felder fehlen, steht in den DTO-Klassen und in K3.
 
-## A6 - Kurzlebiger DbContext über eine Factory
+## A6 - Kurzlebiger DbContext pro Methode
 
-- **Ausgangslage:** Ein `DbContext` soll nur für eine Operation leben. Bis K5 erzeugte
-  jede Repository-Methode ihn mit `new AppDbContext()`. Damit waren die Repositories fest
-  an die Datei `schulapp.db` gebunden und nur von Hand testbar.
-- **Entscheid:** Die Repositories und der `DbInitializer` bekommen eine
-  `IDbContextFactory<AppDbContext>` (Interface aus EF Core) und holen pro Methode einen
-  neuen Context mit `using`. In der App liefert `AppDbContextFactory` die SQLite-Datei, in
-  den Integrationstests eine SQLite-Datenbank im Arbeitsspeicher.
-- **Alternative:** Einen Context als Feld im Repository halten. Das führt zu veralteten
-  Daten und Tracking-Konflikten, weil der Context alle geladenen Objekte behält.
-- **Folgen:** Die echten Repositories und Migrations laufen in Tests gegen echtes SQLite
-  (Abdeckung `DataAccess/` von 6 % auf über 90 %). Auch der `StartupService` kennt die
-  Datenbank nur noch über das Interface `IDbInitializer`.
+- **Ausgangslage:** Ein `DbContext` soll nur für eine Operation leben.
+- **Entscheid:** Jede Repository-Methode erzeugt ihren Context mit
+  `using var context = new AppDbContext()` (in der Basisklasse `Repository<T>` über
+  `CreateContext()`). Die Verbindung kommt aus `DatabaseSettings`.
+- **Alternativen:**
+  - Einen Context als Feld im Repository halten. Das führt zu veralteten Daten und
+    Tracking-Konflikten, weil der Context alle geladenen Objekte behält.
+  - Eine `IDbContextFactory<AppDbContext>` in die Repositories injizieren. So war es in
+    der ersten LB1-Fassung gebaut, damit die echten Repositories in Tests gegen SQLite im
+    Arbeitsspeicher laufen konnten. Am 03.12.2026 hat das Team das wieder entfernt: Für
+    eine CRUD-App dieser Grösse war es mehr Aufbau als verlangt.
+- **Folgen:** Die Repositories sind fest an die SQLite-Datei gebunden und werden nicht
+  automatisiert getestet; getestet wird die Service-Schicht mit Fake-Repositories. Der
+  `StartupService` ruft `DbInitializer` direkt auf.
 
 ## A7 - Lesen ohne Tracking, gezielt Include, kein Lazy Loading
 
@@ -108,9 +110,8 @@ A6 bis A8 kamen mit der Überarbeitung für die LB1 dazu.
   (kein Proxies-Paket).
 - **Alternative:** Lazy Loading einschalten - bequem, aber jede Navigation in einer Schleife
   würde eine eigene Abfrage auslösen.
-- **Folgen:** Die Tests zählen die SQL-Abfragen mit einem `DbCommandInterceptor`
-  (`QueryCounter`): Fristenliste und Fächerliste brauchen je genau eine Abfrage, und ohne
-  `Include()` bleibt `Document.Subject` leer, statt heimlich nachzuladen.
+- **Folgen:** Fristenliste und Fächerliste brauchen je eine Abfrage (in K2 gemessen), und
+  ohne `Include()` bleibt `Document.Subject` leer, statt heimlich nachzuladen.
 
 ## A8 - Regelverletzungen und technische Fehler getrennt
 
@@ -142,14 +143,29 @@ A6 bis A8 kamen mit der Überarbeitung für die LB1 dazu.
 - **Folgen:** Das Format ist an einer Stelle festgelegt (`Document.DueDateFormat`) und wird
   kulturunabhängig geschrieben.
 
-## A10 - Fachnamen im Speicher vergleichen
+## A10 - Fachnamen in Grossbuchstaben speichern
 
-- **Ausgangslage:** Fachnamen sollen unabhängig von Gross-/Kleinschreibung eindeutig sein.
-  Die Collation `NOCASE` in SQLite ignoriert die Schreibweise aber nur für A-Z: "FRANZÖSISCH"
-  und "Französisch" galten für die Datenbank als verschiedene Fächer.
-- **Entscheid:** `NameExists` lädt nur die Namen und vergleicht sie im Speicher mit
-  `StringComparison.OrdinalIgnoreCase`.
-- **Alternative:** Eine eigene SQLite-Collation registrieren - mehr Aufwand und an die
-  Verbindung gebunden.
-- **Folgen:** Eine Abfrage über eine kurze Liste. Abgesichert durch einen Integrationstest
-  gegen SQLite (`NameExists_SameNameWithUmlautInOtherCase_ReturnsTrue`).
+- **Ausgangslage:** Ein Fach soll es nur einmal geben, egal wie es geschrieben wird
+  ("Mathe", "mathe", "MATHE"). Die Collation `NOCASE` in SQLite ignoriert die Schreibweise
+  nur für A-Z: "FRANZÖSISCH" und "Französisch" galten für die Datenbank als verschiedene
+  Fächer.
+- **Erster Entscheid (LB1-Überarbeitung):** Der Name blieb so gespeichert, wie er
+  eingegeben wurde. `NameExists` lud alle Namen und verglich sie im Speicher mit
+  `StringComparison.OrdinalIgnoreCase`. Das funktionierte, war aber umständlich: In der
+  Datenbank standen verschiedene Schreibweisen, jede Abfrage nach dem Namen hätte dieselbe
+  Sonderbehandlung gebraucht, und die Datenbank selbst konnte die Regel nicht garantieren.
+- **Entscheid heute:** Es gibt genau eine Schreibweise. `Subject.NormalizeName` entfernt
+  Leerzeichen am Rand und wandelt in Grossbuchstaben um (`ToUpperInvariant`). Der Service
+  prüft und speichert den Namen so, das Repository wendet dieselbe Methode vor jedem
+  Speichern an. `NameExists` ist ein einfacher Gleichheitsvergleich, den die Datenbank
+  ausführt, und ein eindeutiger Index auf `Subject.Name` garantiert die Regel zusätzlich.
+- **Alternativen:** Eine eigene SQLite-Collation registrieren (an die Verbindung gebunden)
+  oder eine zweite Spalte mit dem normalisierten Namen führen (Anzeige bliebe wie
+  eingegeben, dafür zwei Spalten, die zusammenpassen müssen).
+- **Folgen:** Fachnamen werden überall gross angezeigt ("MATHE"). Bestehende Datenbanken
+  stellt die Migration `UniqueUppercaseSubjectName` um. Weil `upper()` in SQLite nur a-z
+  umwandelt, ersetzt sie Umlaute und Akzentbuchstaben einzeln. Gäbe es danach zwei Fächer
+  mit demselben Namen, behält das ältere den Namen und das andere bekommt seine Id
+  angehängt - es wird nichts gelöscht. Die Regel im Service ist mit Unit Tests abgesichert
+  (`SubjectServiceTests`); die Migration wurde am 03.12.2026 von Hand auf einer Kopie der
+  Datenbank geprüft.

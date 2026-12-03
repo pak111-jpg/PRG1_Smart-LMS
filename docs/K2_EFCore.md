@@ -13,7 +13,7 @@ die DataAccess-Schicht: Die Methodensignaturen blieben unverändert, `Services/`
 | Datei                                | Aufgabe                                                               |
 |--------------------------------------|-----------------------------------------------------------------------|
 | `DataAccess/AppDbContext.cs`         | DbContext mit `DbSet<Subject> Subjects` und `DbSet<Document> Documents`, Verbindung per `UseSqlite`, Beziehung und Tabellennamen in `OnModelCreating` |
-| `Migrations/`                        | Migration `InitialDbCreation` plus Model-Snapshot - daraus entsteht die Datenbank. Später kam `RenameSchemaToEnglish` dazu. |
+| `Migrations/`                        | Migration `InitialDbCreation` plus Model-Snapshot - daraus entsteht die Datenbank. Später kamen `RenameSchemaToEnglish` und `UniqueUppercaseSubjectName` (Fachnamen gross, eindeutiger Index) dazu. |
 | `DataAccess/DbInitializer.cs`        | ruft beim Start nur noch `context.Database.Migrate()` auf             |
 | `DataAccess/SubjectRepository.cs`    | LINQ statt SQL (in K2 hiess die Klasse `FachDataAccess`)              |
 | `DataAccess/DocumentRepository.cs`   | LINQ statt SQL, `Include()` für die Fristenübersicht (in K2 `DokumentDataAccess`) |
@@ -29,7 +29,9 @@ die DataAccess-Schicht: Die Methodensignaturen blieben unverändert, `Services/`
   standen in den Entities noch viele Anzeige-Eigenschaften; sie sind seit K3 in den DTOs.
 - **Gross-/Kleinschreibung:** Vorher stand `COLLATE NOCASE` in den SQL-Abfragen. Neu ist
   die Collation einmal am Modell hinterlegt (`UseCollation("NOCASE")` für `Subject.Name`
-  und `Document.Title`) und gilt damit für Sortierung und Namensvergleich.
+  und `Document.Title`) und gilt damit für Sortierung und Namensvergleich. Seit LB1
+  werden Fachnamen zusätzlich in Grossbuchstaben gespeichert, weil `NOCASE` keine Umlaute
+  kennt ([Architekturentscheide.md](Architekturentscheide.md), A10).
 - **Fach löschen:** Die Dokumente löscht die Datenbank über die Beziehung mit
   (`OnDelete(DeleteBehavior.Cascade)`), das explizite zweite DELETE entfällt.
 - **Neuer Dateiname `schulapp.db`:** Die alte `app.db` wurde per CREATE-TABLE-Skript
