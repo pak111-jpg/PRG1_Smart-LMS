@@ -11,6 +11,7 @@ on:
 jobs:
   build-and-test:
     runs-on: windows-latest
+    timeout-minutes: 20
 
     steps:
       - name: Code auschecken
@@ -31,6 +32,9 @@ jobs:
         run: dotnet tool install --global dotnet-coverage
 
       - name: Tests mit Code Coverage
+        env:
+          # The UI smoke tests save screenshots of the windows here.
+          SCHULAPP_SCREENSHOT_DIR: ${{ github.workspace }}\screenshots
         run: dotnet-coverage collect "dotnet test SchulApp.sln --configuration Release --no-build --logger trx --results-directory TestResults" --output-format cobertura --output coverage.cobertura.xml
 
       - name: Ergebnis zusammenfassen
@@ -90,3 +94,11 @@ jobs:
           }
 
           $summary -join "`n" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+
+      - name: Screenshots der Fenster hochladen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots
+          if-no-files-found: ignore
