@@ -10,7 +10,7 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
   </PropertyGroup>
 
-  <!-- Das Testprojekt liegt in einem Unterordner und ist ein eigenes Projekt. -->
+  <!-- The test project lives in a subfolder and is a project of its own. -->
   <ItemGroup>
     <Compile Remove="SchulApp.Tests\**" />
     <EmbeddedResource Remove="SchulApp.Tests\**" />
@@ -18,7 +18,7 @@
     <Page Remove="SchulApp.Tests\**" />
   </ItemGroup>
 
-  <!-- Lokale Einstellungen (nicht versioniert) neben die App kopieren, falls vorhanden. -->
+  <!-- Copy local settings (not versioned) next to the app, if present. -->
   <ItemGroup>
     <None Update="appsettings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
