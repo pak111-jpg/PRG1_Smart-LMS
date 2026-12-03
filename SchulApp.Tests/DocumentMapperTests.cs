@@ -153,6 +153,43 @@ public class DocumentMapperTests
     }
 
     [Fact]
+    public void ToEditDto_Document_ReturnsRawValuesInsteadOfDisplayTexts()
+    {
+        // Arrange
+        var document = new Document
+        {
+            Id = 7,
+            Title = "Projektdokumentation",
+            Type = DocumentTypes.Project,
+            FilePath = @"C:\Schule\PRG\doku.docx",
+            DueDate = "2026-11-17"
+        };
+
+        // Act
+        var dto = DocumentMapper.ToEditDto(document);
+
+        // Assert
+        Assert.Equal(7, dto.Id);
+        Assert.Equal("Projektdokumentation", dto.Title);
+        Assert.Equal(DocumentTypes.Project, dto.Type);
+        Assert.Equal(@"C:\Schule\PRG\doku.docx", dto.FilePath);
+        Assert.Equal(new DateTime(2026, 11, 17), dto.DueDate);
+    }
+
+    [Fact]
+    public void ToEditDto_InvalidStoredDueDate_ReturnsNoDueDate()
+    {
+        // Arrange
+        var document = new Document { Title = "Alt", DueDate = "kein Datum" };
+
+        // Act
+        var dto = DocumentMapper.ToEditDto(document);
+
+        // Assert
+        Assert.Null(dto.DueDate);
+    }
+
+    [Fact]
     public void ToDto_DocumentWithoutDueDateAndFile_UsesPlaceholders()
     {
         // Arrange

@@ -28,7 +28,7 @@ public class DatabaseSettingsTests
         string? connectionString = DatabaseSettings.ReadFromJson(json);
 
         // Assert
-        Assert.True(connectionString == null, "Without an entry the default must apply");
+        Assert.Null(connectionString);
     }
 
     [Fact]
@@ -41,7 +41,33 @@ public class DatabaseSettingsTests
         string? connectionString = DatabaseSettings.ReadFromJson(json);
 
         // Assert
-        Assert.True(connectionString == null, "An empty value must not override the default");
+        Assert.Null(connectionString);
+    }
+
+    [Fact]
+    public void ReadFromJson_ValueIsNotText_ReturnsNull()
+    {
+        // Arrange
+        string json = """{ "ConnectionStrings": { "SchulApp": 42 } }""";
+
+        // Act
+        string? connectionString = DatabaseSettings.ReadFromJson(json);
+
+        // Assert
+        Assert.Null(connectionString);
+    }
+
+    [Fact]
+    public void ReadFromJson_RootIsNoObject_ReturnsNull()
+    {
+        // Arrange
+        string json = """[ "Data Source=test.db" ]""";
+
+        // Act
+        string? connectionString = DatabaseSettings.ReadFromJson(json);
+
+        // Assert
+        Assert.Null(connectionString);
     }
 
     [Fact]
