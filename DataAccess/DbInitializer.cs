@@ -3,12 +3,13 @@ using Microsoft.EntityFrameworkCore;
 namespace SchulApp.DataAccess;
 
 /// <summary>
-/// Brings the SQLite database up to date at startup. The schema comes from the
-/// EF Core migrations in the Migrations folder.
+/// Bringt die SQLite-Datenbank beim Start auf den aktuellen Stand. Das Schema
+/// stammt nicht mehr aus einem CREATE-TABLE-Skript, sondern aus den EF-Core-
+/// Migrations im Ordner Migrations.
 /// </summary>
 public static class DbInitializer
 {
-    /// <summary>Creates the database or applies all migrations that are still missing.</summary>
+    /// <summary>Legt die Datenbank an bzw. führt alle noch fehlenden Migrations aus.</summary>
     public static void Initialize()
     {
         using var context = new AppDbContext();

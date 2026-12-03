@@ -36,18 +36,13 @@ kopiert `appsettings.Example.json` nach `appsettings.json` und passt den Wert an
 | K2 | Challenge: DataGrid mit Suche, Filter, Sortierung | `feature/k2-efcore-abschluss` | [#5](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/5) | `v1.0-k2` |
 | K3 | Interfaces, Repository-Pattern, DTOs | `feature/k3-interfaces-repository` | [#6](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/6) | `v1.0-k3` |
 | K4 | Clean Code, xUnit-Tests mit Fake-Repositories | `feature/k4-cleancode-testing` | [#7](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/7) | `v1.0-k4` |
-| K5 | Git-Workflow: README, .gitignore, Einstellungsdatei, Tags | `feature/k5-git-workflow` | [#8](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/8) | `v1.0-k5` |
-| K5 | Merge-Konflikt provoziert und gelöst | `feature/k5-konflikt-a`, `feature/k5-konflikt-b` | [#9](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/9) | - |
-| danach | Code auf englische Bezeichner umgestellt, Schema-Migration | `refactor/english-naming` | Pull Request dieses Branches | - |
+| K5 | Git-Workflow: README, .gitignore, Einstellungsdatei, Tags | `feature/k5-git-workflow` | _TODO: verlinken_ | `v1.0-k5` |
 
 Die Basis von K1 und K2 entstand im September/Oktober; die Vertiefungen und Challenges
 dazu wurden später in eigenen Branches (`...-abschluss`) nachgezogen. Deshalb erscheinen
 K1 und K2 zweimal.
 
 ### Wichtigste Commits pro Schritt
-
-Die Klassennamen stehen hier so, wie sie in den damaligen Commits heissen (deutsch).
-Die heutigen englischen Namen: [docs/Englische_Bezeichner.md](docs/Englische_Bezeichner.md).
 
 - **K1:** `cdd6866` Models und DataAccess in Ordner verschoben, `b813b46` FachService,
   `ab230d1` DokumentService, `6df3c9f` StartService - das Code-Behind kennt nur noch die
@@ -70,11 +65,11 @@ SchulApp.sln
 ├── SchulApp.csproj          WPF-App
 │   ├── App.xaml(.cs)        Start: erzeugt Repositories und Services
 │   ├── *Window.xaml(.cs)    UI (Code-Behind), kennt nur Services und DTOs
-│   ├── Controls/            UserControl DocumentInput
+│   ├── Controls/            UserControl DokumentEingabe
 │   ├── Services/            Regeln, Abläufe, Mapping Entity -> DTO
 │   ├── Dtos/                Datenobjekte für die UI
 │   ├── DataAccess/          Interfaces, Repositories, AppDbContext
-│   ├── Models/              Entities Subject und Document
+│   ├── Models/              Entities Fach und Dokument
 │   └── Migrations/          EF-Core-Migrations
 ├── SchulApp.Tests/          xUnit-Tests und Fake-Repositories
 └── docs/                    Dokumentation und KI-Protokoll pro K-Schritt
@@ -88,11 +83,9 @@ SchulApp.sln
 - [K3 - Interfaces, Repository, DTOs](docs/K3_Interfaces_Repository_DTOs.md)
 - [K4 - Clean Code und Unit Testing](docs/K4_CleanCode_UnitTesting.md)
 - [K5 - Git und Kollaboration](docs/K5_Git_Kollaboration.md)
-- [Umstellung auf englische Bezeichner](docs/Englische_Bezeichner.md) - Zuordnung alte und neue Namen
 
 ## Arbeitsweise im Repository
 
-- Code und Kommentare sind englisch; Texte in der Oberfläche und die Dokumentation deutsch.
 - `main` ist immer lauffähig; gearbeitet wird auf `feature/kN-thema`.
 - Commit-Messages nach Conventional Commits (`feat:`, `refactor:`, `test:`, `docs:`).
 - Jeder Branch kommt über einen Pull Request mit Review nach `main`.

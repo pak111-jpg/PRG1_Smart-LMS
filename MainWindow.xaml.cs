@@ -7,362 +7,360 @@ using SchulApp.Services;
 namespace SchulApp;
 
 /// <summary>
-/// Code-behind: only UI logic and calls to the service layer.
-/// Works only with DTOs - the window does not know the entity classes.
-/// No MVVM, no INotifyPropertyChanged - after every change the affected lists
-/// are reloaded from the database.
+/// Code-Behind: ausschliesslich UI-Logik und Aufrufe der Service-Schicht.
+/// Arbeitet nur mit DTOs - die Entity-Klassen kennt das Fenster nicht.
+/// Kein MVVM, kein INotifyPropertyChanged – nach jeder Änderung werden die
+/// betroffenen Listen neu aus der Datenbank geladen.
 /// </summary>
 public partial class MainWindow : Window
 {
-    private readonly StartupService _startupService;
-    private readonly SubjectService _subjectService;
-    private readonly DocumentService _documentService;
-    private readonly StatisticsService _statisticsService;
+    private readonly StartService _startService;
+    private readonly FachService _fachService;
+    private readonly DokumentService _dokumentService;
+    private readonly AuswertungService _auswertungService;
 
-    public MainWindow(StartupService startupService, SubjectService subjectService,
-        DocumentService documentService, StatisticsService statisticsService)
+    public MainWindow(StartService startService, FachService fachService,
+        DokumentService dokumentService, AuswertungService auswertungService)
     {
         InitializeComponent();
 
-        _startupService = startupService;
-        _subjectService = subjectService;
-        _documentService = documentService;
-        _statisticsService = statisticsService;
+        _startService = startService;
+        _fachService = fachService;
+        _dokumentService = dokumentService;
+        _auswertungService = auswertungService;
     }
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
         try
         {
-            // Creates the database and, on the very first start, the sample data.
-            _startupService.Initialize();
+            // Legt die Datenbank und beim allerersten Start die Beispieldaten an.
+            _startService.Initialisiere();
 
-            InputForm.SetTypes(_documentService.GetDocumentTypes());
-            TxtToday.Text = DateTime.Today.ToString("dddd, dd. MMMM yyyy");
+            Eingabemaske.SetzeTypen(_dokumentService.GetDokumentTypen());
+            TxtHeute.Text = DateTime.Today.ToString("dddd, dd. MMMM yyyy");
 
-            LoadSubjects();
-            LoadDueDates();
-            ShowStatus("Bereit.");
+            LadeFaecher();
+            LadeFristen();
+            ZeigeStatus("Bereit.");
         }
         catch (Exception ex)
         {
-            ShowError("Die Datenbank konnte nicht geöffnet werden.", ex);
+            ZeigeFehler("Die Datenbank konnte nicht geöffnet werden.", ex);
         }
     }
 
-    private void LoadSubjects(int selectId = 0)
+    private void LadeFaecher(int auswaehlenId = 0)
     {
-        var rememberedId = selectId > 0
-            ? selectId
-            : (LstSubjects.SelectedItem as SubjectDto)?.Id ?? 0;
+        var merkeId = auswaehlenId > 0
+            ? auswaehlenId
+            : (LstFaecher.SelectedItem as FachDto)?.Id ?? 0;
 
-        List<SubjectDto> subjects = _subjectService.GetAll();
+        List<FachDto> faecher = _fachService.GetAlle();
 
-        LstSubjects.ItemsSource = subjects;
-        TxtSubjectCount.Text = subjects.Count == 1 ? "1 Fach" : $"{subjects.Count} Fächer";
-        TxtNoSubjects.Visibility = subjects.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        LstFaecher.ItemsSource = faecher;
+        TxtFachAnzahl.Text = faecher.Count == 1 ? "1 Fach" : $"{faecher.Count} Fächer";
+        TxtKeineFaecher.Visibility = faecher.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        // Restore the previous selection, otherwise select the first subject.
-        SubjectDto? selection = subjects.FirstOrDefault(subject => subject.Id == rememberedId)
-                                ?? subjects.FirstOrDefault();
-        LstSubjects.SelectedItem = selection;
+        // Vorherige Auswahl wiederherstellen, sonst das erste Fach wählen.
+        FachDto? auswahl = faecher.FirstOrDefault(f => f.Id == merkeId) ?? faecher.FirstOrDefault();
+        LstFaecher.SelectedItem = auswahl;
 
-        if (selection == null)
-            LoadDocuments(null);
+        if (auswahl == null)
+            LadeDokumente(null);
     }
 
-    private void LstSubjects_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void LstFaecher_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        LoadDocuments(LstSubjects.SelectedItem as SubjectDto);
+        LadeDokumente(LstFaecher.SelectedItem as FachDto);
     }
 
-    private void BtnAddSubject_Click(object sender, RoutedEventArgs e)
+    private void BtnFachHinzufuegen_Click(object sender, RoutedEventArgs e)
     {
-        var name = TxtNewSubject.Text.Trim();
+        var name = TxtNeuesFach.Text.Trim();
 
         try
         {
-            int newId = _subjectService.Add(name, TxtNewTeacher.Text);
+            int neueId = _fachService.Hinzufuegen(name, TxtNeueLehrperson.Text);
 
-            TxtNewSubject.Clear();
-            TxtNewTeacher.Clear();
-            TxtNewSubject.Focus();
+            TxtNeuesFach.Clear();
+            TxtNeueLehrperson.Clear();
+            TxtNeuesFach.Focus();
 
-            LoadSubjects(newId);
-            ShowStatus($"Fach \"{name}\" angelegt.");
+            LadeFaecher(neueId);
+            ZeigeStatus($"Fach \"{name}\" angelegt.");
         }
-        catch (ValidationException ex)
+        catch (ValidierungsException ex)
         {
-            ShowHint(ex.Message);
-            TxtNewSubject.SelectAll();
-            TxtNewSubject.Focus();
+            ZeigeHinweis(ex.Message);
+            TxtNeuesFach.SelectAll();
+            TxtNeuesFach.Focus();
         }
         catch (Exception ex)
         {
-            ShowError("Das Fach konnte nicht gespeichert werden.", ex);
+            ZeigeFehler("Das Fach konnte nicht gespeichert werden.", ex);
         }
     }
 
-    private void BtnDeleteSubject_Click(object sender, RoutedEventArgs e)
+    private void BtnFachLoeschen_Click(object sender, RoutedEventArgs e)
     {
-        if (LstSubjects.SelectedItem is not SubjectDto subject)
+        if (LstFaecher.SelectedItem is not FachDto fach)
         {
-            ShowHint("Wähle links ein Fach aus.");
+            ZeigeHinweis("Wähle links ein Fach aus.");
             return;
         }
 
-        var question = subject.DocumentCount > 0
-            ? $"\"{subject.Name}\" und {subject.DocumentsDisplay} löschen?"
-            : $"\"{subject.Name}\" löschen?";
+        var frage = fach.AnzahlDokumente > 0
+            ? $"\"{fach.Name}\" und {fach.DokumenteAnzeige} löschen?"
+            : $"\"{fach.Name}\" löschen?";
 
-        if (MessageBox.Show(this, question, "Fach löschen",
+        if (MessageBox.Show(this, frage, "Fach löschen",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
         try
         {
-            _subjectService.Delete(subject.Id);
-            LoadSubjects();
-            LoadDueDates();
-            ShowStatus($"Fach \"{subject.Name}\" gelöscht.");
+            _fachService.Loeschen(fach.Id);
+            LadeFaecher();
+            LadeFristen();
+            ZeigeStatus($"Fach \"{fach.Name}\" gelöscht.");
         }
         catch (Exception ex)
         {
-            ShowError("Das Fach konnte nicht gelöscht werden.", ex);
+            ZeigeFehler("Das Fach konnte nicht gelöscht werden.", ex);
         }
     }
 
-    private void TxtNewSubject_KeyDown(object sender, KeyEventArgs e)
+    private void TxtNeuesFach_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter)
-            BtnAddSubject_Click(sender, e);
+            BtnFachHinzufuegen_Click(sender, e);
     }
 
-    private void LoadDocuments(SubjectDto? subject)
+    private void LadeDokumente(FachDto? fach)
     {
-        if (subject == null)
+        if (fach == null)
         {
-            GrdDocuments.ItemsSource = null;
-            TxtSubjectSubtitle.Text = "Kein Fach ausgewählt";
-            TxtDocumentCount.Text = string.Empty;
-            TxtNoDocuments.Visibility = Visibility.Collapsed;
-            PrgSubmission.Visibility = Visibility.Collapsed;
-            InputForm.IsAddEnabled = false;
+            GrdDokumente.ItemsSource = null;
+            TxtFachUntertitel.Text = "Kein Fach ausgewählt";
+            TxtDokumentAnzahl.Text = string.Empty;
+            TxtKeineDokumente.Visibility = Visibility.Collapsed;
+            PrgAbgabe.Visibility = Visibility.Collapsed;
+            Eingabemaske.IstAblegenMoeglich = false;
             return;
         }
 
-        List<DocumentDto> documents = _documentService.GetBySubject(subject.Id);
+        List<DokumentDto> dokumente = _dokumentService.GetByFach(fach.Id);
 
-        GrdDocuments.ItemsSource = documents;
-        InputForm.IsAddEnabled = true;
+        GrdDokumente.ItemsSource = dokumente;
+        Eingabemaske.IstAblegenMoeglich = true;
 
-        int openCount = _documentService.CountOpen(documents);
-        TxtSubjectSubtitle.Text = string.IsNullOrWhiteSpace(subject.Teacher)
-            ? subject.Name
-            : $"{subject.Name} · {subject.Teacher}";
-        TxtDocumentCount.Text = $"{DisplayTexts.DocumentCount(documents.Count)} · {openCount} offen";
-        TxtNoDocuments.Visibility = documents.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        int offen = _dokumentService.ZaehleOffene(dokumente);
+        TxtFachUntertitel.Text = string.IsNullOrWhiteSpace(fach.Lehrperson)
+            ? fach.Name
+            : $"{fach.Name} · {fach.Lehrperson}";
+        TxtDokumentAnzahl.Text = $"{Anzeigetexte.AnzahlDokumente(dokumente.Count)} · {offen} offen";
+        TxtKeineDokumente.Visibility = dokumente.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        // Progress bar: share of submitted documents in this subject.
-        int submittedCount = documents.Count - openCount;
-        PrgSubmission.Maximum = Math.Max(documents.Count, 1);
-        PrgSubmission.Value = submittedCount;
-        PrgSubmission.ToolTip = $"{submittedCount} von {documents.Count} abgegeben";
-        PrgSubmission.Visibility = documents.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        // Fortschrittsbalken: Anteil der abgegebenen Dokumente in diesem Fach.
+        int abgegeben = dokumente.Count - offen;
+        PrgAbgabe.Maximum = Math.Max(dokumente.Count, 1);
+        PrgAbgabe.Value = abgegeben;
+        PrgAbgabe.ToolTip = $"{abgegeben} von {dokumente.Count} abgegeben";
+        PrgAbgabe.Visibility = dokumente.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     /// <summary>
-    /// Reacts to the AddRequested event of the DocumentInput user control:
-    /// reads the inputs from the control and saves them through the service.
+    /// Reagiert auf das Ablegen-Ereignis des UserControls DokumentEingabe:
+    /// Eingaben aus dem Control lesen und über den Service speichern.
     /// </summary>
-    private void InputForm_AddRequested(object? sender, EventArgs e)
+    private void Eingabemaske_Ablegen(object? sender, EventArgs e)
     {
-        if (LstSubjects.SelectedItem is not SubjectDto subject)
+        if (LstFaecher.SelectedItem is not FachDto fach)
         {
-            ShowHint("Wähle zuerst ein Fach aus.");
+            ZeigeHinweis("Wähle zuerst ein Fach aus.");
             return;
         }
 
-        var title = InputForm.DocumentTitle;
+        var titel = Eingabemaske.Titel;
 
         try
         {
-            DocumentDto document = _documentService.Add(
-                title,
-                InputForm.DocumentType,
-                InputForm.FilePath,
-                InputForm.DueDate,
-                subject.Id);
+            DokumentDto dokument = _dokumentService.Hinzufuegen(
+                titel,
+                Eingabemaske.Typ,
+                Eingabemaske.Dateipfad,
+                Eingabemaske.Frist,
+                fach.Id);
 
-            InputForm.Clear();
-            InputForm.FocusTitle();
+            Eingabemaske.Leeren();
+            Eingabemaske.SetzeFokusAufTitel();
 
-            // Also reloads the document list and updates the counters in the subject.
-            LoadSubjects(subject.Id);
-            LoadDueDates();
-            ShowStatus(document.HasDueDate
-                ? $"\"{title}\" abgelegt, Frist {document.DueDateDisplay}."
-                : $"\"{title}\" abgelegt.");
+            // Lädt auch die Dokumentenliste neu und aktualisiert die Zähler im Fach.
+            LadeFaecher(fach.Id);
+            LadeFristen();
+            ZeigeStatus(dokument.HatFrist
+                ? $"\"{titel}\" abgelegt, Frist {dokument.FristAnzeige}."
+                : $"\"{titel}\" abgelegt.");
         }
-        catch (ValidationException ex)
+        catch (ValidierungsException ex)
         {
-            ShowHint(ex.Message);
-            InputForm.FocusTitle();
+            ZeigeHinweis(ex.Message);
+            Eingabemaske.SetzeFokusAufTitel();
         }
         catch (Exception ex)
         {
-            ShowError("Das Dokument konnte nicht gespeichert werden.", ex);
+            ZeigeFehler("Das Dokument konnte nicht gespeichert werden.", ex);
         }
     }
 
     /// <summary>
-    /// The core process: toggles the submission status in the database and reloads
-    /// the view so the check mark, the row colour and the due date list are correct.
+    /// Der geforderte Prozess: Abgegeben in der Datenbank umschalten und die
+    /// Ansicht neu laden, damit Haken, Zeilenfarbe und Fristenliste stimmen.
     /// </summary>
-    private void BtnToggleSubmission_Click(object sender, RoutedEventArgs e)
+    private void BtnAbgabeUmschalten_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.DataContext is not DocumentDto document) return;
+        if ((sender as FrameworkElement)?.DataContext is not DokumentDto dokument) return;
 
         try
         {
-            bool isNowSubmitted = _documentService.ToggleSubmission(document);
+            bool istNeuAbgegeben = _dokumentService.AbgabeUmschalten(dokument);
 
-            // Also reloads the document list and updates the counters in the subject.
-            LoadSubjects();
-            LoadDueDates();
+            // Lädt auch die Dokumentenliste neu und aktualisiert die Zähler im Fach.
+            LadeFaecher();
+            LadeFristen();
 
-            ShowStatus(isNowSubmitted
-                ? $"\"{document.Title}\" ist abgegeben."
-                : $"\"{document.Title}\" ist wieder offen.");
+            ZeigeStatus(istNeuAbgegeben
+                ? $"\"{dokument.Titel}\" ist abgegeben."
+                : $"\"{dokument.Titel}\" ist wieder offen.");
         }
         catch (Exception ex)
         {
-            ShowError("Der Status konnte nicht geändert werden.", ex);
+            ZeigeFehler("Der Status konnte nicht geändert werden.", ex);
         }
     }
 
-    private void BtnDeleteDocument_Click(object sender, RoutedEventArgs e)
+    private void BtnDokumentLoeschen_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.DataContext is not DocumentDto document) return;
+        if ((sender as FrameworkElement)?.DataContext is not DokumentDto dokument) return;
 
-        if (MessageBox.Show(this, $"\"{document.Title}\" löschen?", "Dokument löschen",
+        if (MessageBox.Show(this, $"\"{dokument.Titel}\" löschen?", "Dokument löschen",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
         try
         {
-            _documentService.Delete(document.Id);
-            LoadSubjects((LstSubjects.SelectedItem as SubjectDto)?.Id ?? 0);
-            LoadDueDates();
-            ShowStatus($"\"{document.Title}\" gelöscht.");
+            _dokumentService.Loeschen(dokument.Id);
+            LadeFaecher((LstFaecher.SelectedItem as FachDto)?.Id ?? 0);
+            LadeFristen();
+            ZeigeStatus($"\"{dokument.Titel}\" gelöscht.");
         }
         catch (Exception ex)
         {
-            ShowError("Das Dokument konnte nicht gelöscht werden.", ex);
+            ZeigeFehler("Das Dokument konnte nicht gelöscht werden.", ex);
         }
     }
 
-    private void LoadDueDates()
+    private void LadeFristen()
     {
-        List<DocumentDto> dueDates = _documentService.GetOpenDueDates();
+        List<DokumentDto> fristen = _dokumentService.GetOffeneFristen();
 
-        LstDueDates.ItemsSource = dueDates;
-        TxtDueDateCount.Text = dueDates.Count == 1 ? "1 offen" : $"{dueDates.Count} offen";
-        TxtNoDueDates.Visibility = dueDates.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        LstFristen.ItemsSource = fristen;
+        TxtFristenAnzahl.Text = fristen.Count == 1 ? "1 offen" : $"{fristen.Count} offen";
+        TxtKeineFristen.Visibility = fristen.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        int overdueCount = _documentService.CountOverdue(dueDates);
-        TxtOverdue.Text = overdueCount == 1 ? "1 überfällig" : $"{overdueCount} überfällig";
-        BdrOverdue.Visibility = overdueCount > 0 ? Visibility.Visible : Visibility.Collapsed;
+        int ueberfaellig = _dokumentService.ZaehleUeberfaellige(fristen);
+        TxtUeberfaellig.Text = ueberfaellig == 1 ? "1 überfällig" : $"{ueberfaellig} überfällig";
+        BdrUeberfaellig.Visibility = ueberfaellig > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    /// <summary>Submitting directly from the due date list - same workflow as in the table.</summary>
-    private void BtnSubmitDueDate_Click(object sender, RoutedEventArgs e)
+    /// <summary>Abgeben direkt aus der Fristenliste – gleicher Workflow wie in der Tabelle.</summary>
+    private void BtnFristAbgeben_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.DataContext is not DocumentDto document) return;
+        if ((sender as FrameworkElement)?.DataContext is not DokumentDto dokument) return;
 
         try
         {
-            _documentService.MarkAsSubmitted(document.Id);
-
-            // Also reloads the document list and updates the counters in the subject.
-            LoadSubjects();
-            LoadDueDates();
-            ShowStatus($"\"{document.Title}\" ist abgegeben.");
+            _dokumentService.MarkiereAlsAbgegeben(dokument.Id);
+            // Lädt auch die Dokumentenliste neu und aktualisiert die Zähler im Fach.
+            LadeFaecher();
+            LadeFristen();
+            ZeigeStatus($"\"{dokument.Titel}\" ist abgegeben.");
         }
         catch (Exception ex)
         {
-            ShowError("Der Status konnte nicht geändert werden.", ex);
+            ZeigeFehler("Der Status konnte nicht geändert werden.", ex);
         }
     }
 
-    private void MnuRefresh_Click(object sender, RoutedEventArgs e)
+    private void MnuAktualisieren_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            LoadSubjects();
-            LoadDueDates();
-            ShowStatus("Ansicht aktualisiert.");
+            LadeFaecher();
+            LadeFristen();
+            ZeigeStatus("Ansicht aktualisiert.");
         }
         catch (Exception ex)
         {
-            ShowError("Die Daten konnten nicht geladen werden.", ex);
+            ZeigeFehler("Die Daten konnten nicht geladen werden.", ex);
         }
     }
 
-    private void MnuExit_Click(object sender, RoutedEventArgs e)
+    private void MnuBeenden_Click(object sender, RoutedEventArgs e)
     {
         Close();
     }
 
-    private void MnuNewSubject_Click(object sender, RoutedEventArgs e)
+    private void MnuNeuesFach_Click(object sender, RoutedEventArgs e)
     {
-        TxtNewSubject.Focus();
+        TxtNeuesFach.Focus();
     }
 
-    private void MnuNewDocument_Click(object sender, RoutedEventArgs e)
+    private void MnuNeuesDokument_Click(object sender, RoutedEventArgs e)
     {
-        if (LstSubjects.SelectedItem is not SubjectDto)
+        if (LstFaecher.SelectedItem is not FachDto)
         {
-            ShowHint("Wähle zuerst ein Fach aus.");
+            ZeigeHinweis("Wähle zuerst ein Fach aus.");
             return;
         }
 
-        InputForm.FocusTitle();
+        Eingabemaske.SetzeFokusAufTitel();
     }
 
-    /// <summary>Opens the overview of all documents with search, filter and sorting.</summary>
-    private void MnuAllDocuments_Click(object sender, RoutedEventArgs e)
+    /// <summary>Öffnet die Gesamtübersicht aller Dokumente mit Suche, Filter und Sortierung.</summary>
+    private void MnuAlleDokumente_Click(object sender, RoutedEventArgs e)
     {
-        new AllDocumentsWindow(_documentService) { Owner = this }.ShowDialog();
+        new AlleDokumenteWindow(_dokumentService) { Owner = this }.ShowDialog();
     }
 
-    /// <summary>Opens the submission statistics (StatisticsService) as a dialog.</summary>
-    private void MnuStatistics_Click(object sender, RoutedEventArgs e)
+    /// <summary>Öffnet die Abgabe-Auswertung (AuswertungService) als Dialog.</summary>
+    private void MnuAuswertung_Click(object sender, RoutedEventArgs e)
     {
-        new StatisticsWindow(_statisticsService) { Owner = this }.ShowDialog();
+        new AuswertungWindow(_auswertungService) { Owner = this }.ShowDialog();
     }
 
-    private void MnuAbout_Click(object sender, RoutedEventArgs e)
+    private void MnuUeber_Click(object sender, RoutedEventArgs e)
     {
         MessageBox.Show(this,
             "SchulApp – Dokumente und Fristen\n\nFächer verwalten, Dokumente ablegen und Abgabefristen im Blick behalten.",
             "Über SchulApp", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
-    private void ShowStatus(string text)
+    private void ZeigeStatus(string text)
     {
         TxtStatus.Text = $"{DateTime.Now:HH:mm}  ·  {text}";
     }
 
-    private void ShowHint(string text)
+    private void ZeigeHinweis(string text)
     {
-        ShowStatus(text);
+        ZeigeStatus(text);
         MessageBox.Show(this, text, "Hinweis", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
-    private void ShowError(string text, Exception ex)
+    private void ZeigeFehler(string text, Exception ex)
     {
-        ShowStatus(text);
+        ZeigeStatus(text);
         MessageBox.Show(this, $"{text}\n\n{ex.Message}", "Fehler",
             MessageBoxButton.OK, MessageBoxImage.Error);
     }

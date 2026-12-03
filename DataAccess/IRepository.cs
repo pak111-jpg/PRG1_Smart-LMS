@@ -1,16 +1,16 @@
 namespace SchulApp.DataAccess;
 
 /// <summary>
-/// Contract for the standard operations on any entity T.
-/// The service layer works only against this interface (or the interfaces derived
-/// from it), never against a concrete repository class.
+/// Kontrakt für die Standard-Operationen auf einer beliebigen Entität T.
+/// Die Service-Schicht arbeitet nur gegen dieses Interface (bzw. die davon
+/// abgeleiteten Interfaces), nie gegen eine konkrete Repository-Klasse.
 /// </summary>
 public interface IRepository<T>
 {
     List<T> GetAll();
     T? GetById(int id);
 
-    /// <summary>Saves the entity; afterwards its new id is set on the entity itself.</summary>
+    /// <summary>Speichert die Entität; ihre neue Id steht danach in der Entität selbst.</summary>
     void Add(T entity);
 
     void Update(T entity);

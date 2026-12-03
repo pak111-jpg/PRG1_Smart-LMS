@@ -3,10 +3,10 @@ using Microsoft.EntityFrameworkCore;
 namespace SchulApp.DataAccess;
 
 /// <summary>
-/// Generic base class: implements the five standard methods of IRepository once
-/// with EF Core. The concrete repository classes inherit from it and only add
-/// what is specific to their entity.
-/// One short-lived context per method.
+/// Generische Basisklasse (K3-Vertiefung): setzt die fünf Standardmethoden von
+/// IRepository einmal mit EF Core um. Die konkreten Repository-Klassen erben
+/// davon und ergänzen nur, was für ihre Entität speziell ist.
+/// Pro Methode ein eigener, kurzlebiger Context.
 /// </summary>
 public class Repository<T> : IRepository<T> where T : class
 {
@@ -27,7 +27,7 @@ public class Repository<T> : IRepository<T> where T : class
         using var context = new AppDbContext();
         context.Set<T>().Add(entity);
 
-        // On save, EF Core writes the new id directly into the entity.
+        // EF Core trägt beim Speichern die neue Id direkt in die Entität ein.
         context.SaveChanges();
     }
 
@@ -35,8 +35,8 @@ public class Repository<T> : IRepository<T> where T : class
     {
         using var context = new AppDbContext();
 
-        // Mark only this one entity as modified - navigation properties that were
-        // loaded along with it (e.g. Document.Subject) are not saved.
+        // Nur diese eine Entität als geändert markieren - mitgeladene Navigation
+        // Properties (z. B. Dokument.Fach) werden nicht mitgespeichert.
         context.Entry(entity).State = EntityState.Modified;
         context.SaveChanges();
     }

@@ -1,9 +1,0 @@
-{
-  "dotnet.defaultSolution": "SchulApp.sln",
-  "files.exclude": {
-    "**/bin": true,
-    "**/obj": true,
-    "**/.vs": true
-  },
-  "editor.inlayHints.enabled": "offUnlessPressed"
-}
