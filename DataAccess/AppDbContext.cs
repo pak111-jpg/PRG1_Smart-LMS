@@ -4,46 +4,45 @@ using SchulApp.Models;
 namespace SchulApp.DataAccess;
 
 /// <summary>
-/// Zugang zur Datenbank über Entity Framework Core. Ein Context ist für kurze,
-/// abgeschlossene Operationen gedacht: pro Repository-Methode mit using erzeugen,
-/// nie als dauerhaftes Feld halten.
+/// Access to the database through Entity Framework Core. A context is meant for
+/// short, self-contained operations: create one with using per repository method,
+/// never keep it as a long-lived field.
 /// </summary>
 public class AppDbContext : DbContext
 {
-    public DbSet<Fach> Faecher { get; set; } = null!;
-    public DbSet<Dokument> Dokumente { get; set; } = null!;
+    public DbSet<Subject> Subjects { get; set; } = null!;
+    public DbSet<Document> Documents { get; set; } = null!;
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
-        optionsBuilder.UseSqlite(Datenbankeinstellungen.ConnectionString);
+        optionsBuilder.UseSqlite(DatabaseSettings.ConnectionString);
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<Fach>(fach =>
+        modelBuilder.Entity<Subject>(subject =>
         {
-            // Tabellenname wie im bisherigen Schema (Einzahl), nicht der DbSet-Name.
-            fach.ToTable("Fach");
+            // Singular table name, not the name of the DbSet.
+            subject.ToTable("Subject");
 
-            // NOCASE: Sortierung und Namensvergleich ignorieren Gross-/Kleinschreibung,
-            // so wie vorher "COLLATE NOCASE" in den SQL-Abfragen.
-            fach.Property(f => f.Name).UseCollation("NOCASE");
+            // NOCASE: sorting and name comparison ignore upper and lower case.
+            subject.Property(s => s.Name).UseCollation("NOCASE");
         });
 
-        modelBuilder.Entity<Dokument>(dokument =>
+        modelBuilder.Entity<Document>(document =>
         {
-            dokument.ToTable("Dokument");
-            dokument.Property(d => d.Titel).UseCollation("NOCASE");
+            document.ToTable("Document");
+            document.Property(d => d.Title).UseCollation("NOCASE");
 
-            // 1:N-Beziehung: Ein Fach hat viele Dokumente. Wird das Fach gelöscht,
-            // löscht die Datenbank seine Dokumente mit (ON DELETE CASCADE).
-            dokument.HasOne(d => d.Fach)
-                .WithMany(f => f.Dokumente)
-                .HasForeignKey(d => d.FachId)
+            // 1:N relationship: one subject has many documents. If the subject is
+            // deleted, the database deletes its documents too (ON DELETE CASCADE).
+            document.HasOne(d => d.Subject)
+                .WithMany(s => s.Documents)
+                .HasForeignKey(d => d.SubjectId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // Die Fristenübersicht sortiert und filtert nach Frist.
-            dokument.HasIndex(d => d.Frist);
+            // The due date overview sorts and filters by due date.
+            document.HasIndex(d => d.DueDate);
         });
     }
 }
