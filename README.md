@@ -1,9 +1,14 @@
 # SchulApp - Dokumente und Fristen
 
+[![Build und Tests](https://github.com/pak111-jpg/PRG1_Smart-LMS/actions/workflows/ci.yml/badge.svg)](https://github.com/pak111-jpg/PRG1_Smart-LMS/actions/workflows/ci.yml)
+
 WPF-Desktop-App aus dem Modul PROG1: Schulunterlagen pro Fach ablegen und
 Abgabefristen im Blick behalten. Dieselbe App wurde von K0 bis K5 Schritt für Schritt
 umgebaut - dieses README fasst den Lernweg anhand der Branches und Pull Requests
 zusammen.
+
+**Für die Bewertung LB1:** [docs/LB1_Uebersicht.md](docs/LB1_Uebersicht.md) ordnet die App
+den fünf Kriterien zu und zeigt, wo der Nachweis jeweils steht.
 
 ## Starten
 
@@ -13,11 +18,14 @@ Voraussetzung: .NET 10 SDK (Windows).
 dotnet run --project SchulApp.csproj
 ```
 
-Tests ausführen:
+Tests ausführen (109 Tests: Unit-, Integrations- und UI-Tests):
 
 ```
 dotnet test
 ```
+
+Bei jedem Push baut GitHub Actions die App auf Windows und führt alle Tests aus
+(`.github/workflows/ci.yml`); die Zusammenfassung jedes Laufs zeigt auch die Zeilenabdeckung.
 
 Die SQLite-Datenbank `schulapp.db` entsteht beim ersten Start neben der App und wird
 über EF-Core-Migrations angelegt. Wer eine andere Datenbankdatei verwenden will,
@@ -39,7 +47,8 @@ kopiert `appsettings.Example.json` nach `appsettings.json` und passt den Wert an
 | K5 | Git-Workflow: README, .gitignore, Einstellungsdatei, Tags | `feature/k5-git-workflow` | [#8](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/8) | `v1.0-k5` |
 | K5 | Merge-Konflikt provoziert und gelöst | `feature/k5-konflikt-a`, `feature/k5-konflikt-b` | [#9](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/9) | - |
 | danach | Code auf englische Bezeichner umgestellt, Schema-Migration | `refactor/english-naming` | [#10](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/10), zurückgenommen mit [#12](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/12) | - |
-| danach | Englische Bezeichner erneut eingebracht, zum Review gestellt | `refactor/english-naming-v2` | Pull Request dieses Branches | - |
+| danach | Englische Bezeichner erneut eingebracht, mit Review | `refactor/english-naming-v2` | [#13](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/13) | - |
+| LB1 | Überarbeitung nach dem Kriterienraster: Bearbeiten, Validierung, Context-Factory, Integrations- und UI-Tests, CI | `feature/lb1-feedback`, erneut eingebracht über `feature/lb1-abgabe` | [#11](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/11) (geschlossen), [#14](https://github.com/pak111-jpg/PRG1_Smart-LMS/pull/14) | - |
 
 Die Basis von K1 und K2 entstand im September/Oktober; die Vertiefungen und Challenges
 dazu wurden später in eigenen Branches (`...-abschluss`) nachgezogen. Deshalb erscheinen
@@ -69,20 +78,27 @@ Die heutigen englischen Namen: [docs/Englische_Bezeichner.md](docs/Englische_Bez
 ```
 SchulApp.sln
 ├── SchulApp.csproj          WPF-App
-│   ├── App.xaml(.cs)        Start: erzeugt Repositories und Services
-│   ├── *Window.xaml(.cs)    UI (Code-Behind), kennt nur Services und DTOs
-│   ├── Controls/            UserControl DocumentInput
+│   ├── App.xaml(.cs)        Start: erzeugt Context-Factory, Repositories und Services
+│   ├── *Window.xaml(.cs)    UI (Code-Behind), kennt nur Services und DTOs;
+│   │                        Edit*Window = Bearbeiten-Dialoge
+│   ├── Controls/            UserControl DocumentInput (Anlegen und Bearbeiten)
 │   ├── Services/            Regeln, Abläufe, Mapping Entity -> DTO
 │   ├── Dtos/                Datenobjekte für die UI
-│   ├── DataAccess/          Interfaces, Repositories, AppDbContext
+│   ├── DataAccess/          Interfaces, Repositories, AppDbContext und Factory
 │   ├── Models/              Entities Subject und Document
 │   └── Migrations/          EF-Core-Migrations
-├── SchulApp.Tests/          xUnit-Tests und Fake-Repositories
+├── SchulApp.Tests/          xUnit-Tests
+│   ├── Fakes/               Fake-Repositories für die Service-Tests
+│   ├── Integration/         Repositories und Migrations gegen SQLite im Arbeitsspeicher
+│   └── Ui/                  öffnet die echten Fenster (Smoke-Tests)
+├── .github/workflows/       CI: Build und Tests auf Windows
 └── docs/                    Dokumentation und KI-Protokoll pro K-Schritt
 ```
 
 ## Dokumentation
 
+- [LB1 - Übersicht für die Bewertung](docs/LB1_Uebersicht.md) mit KI-Protokoll und Reflexion der LB1
+- [Architekturentscheide](docs/Architekturentscheide.md)
 - [K0 - KI-Protokoll und WPF-Vertiefung](docs/K0_KI_Protokoll.md)
 - [K1 - Schichtenarchitektur](docs/K1_Schichtenarchitektur.md)
 - [K2 - EF Core](docs/K2_EFCore.md)
@@ -97,3 +113,4 @@ SchulApp.sln
 - `main` ist immer lauffähig; gearbeitet wird auf `feature/kN-thema`.
 - Commit-Messages nach Conventional Commits (`feat:`, `refactor:`, `test:`, `docs:`).
 - Jeder Branch kommt über einen Pull Request mit Review nach `main`.
+- Jeder Push wird von GitHub Actions auf Windows gebaut und getestet.

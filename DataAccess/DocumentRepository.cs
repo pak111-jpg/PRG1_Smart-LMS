@@ -10,11 +10,24 @@ namespace SchulApp.DataAccess;
 /// </summary>
 public class DocumentRepository : Repository<Document>, IDocumentRepository
 {
+    /// <summary>Escape character for LIKE, so % and _ in the search text count as normal characters.</summary>
+    public const string LikeEscapeCharacter = "\\";
+
+    public DocumentRepository(IDbContextFactory<AppDbContext> contextFactory) : base(contextFactory)
+    {
+    }
+
+    /// <summary>
+    /// The documents of one subject, without Include(): the subject is already known
+    /// to the caller, a JOIN would only make the query bigger. Lazy loading is not
+    /// enabled, so Document.Subject simply stays empty - no hidden extra queries.
+    /// </summary>
     public List<Document> GetBySubject(int subjectId)
     {
-        using var context = new AppDbContext();
+        using var context = CreateContext();
 
         var openFirst = context.Documents
+            .AsNoTracking()
             .Where(document => document.SubjectId == subjectId)
             .OrderBy(document => document.IsSubmitted);
 
@@ -27,8 +40,9 @@ public class DocumentRepository : Repository<Document>, IDocumentRepository
     /// </summary>
     public List<Document> GetOpenDueDates()
     {
-        using var context = new AppDbContext();
+        using var context = CreateContext();
         return context.Documents
+            .AsNoTracking()
             .Include(document => document.Subject)
             .Where(document => !document.IsSubmitted && document.DueDate != null && document.DueDate != "")
             .OrderBy(document => document.DueDate)
@@ -41,9 +55,11 @@ public class DocumentRepository : Repository<Document>, IDocumentRepository
     /// </summary>
     public List<Document> Search(string searchText, DocumentFilter filter, DocumentSortOrder sortOrder)
     {
-        using var context = new AppDbContext();
+        using var context = CreateContext();
 
-        IQueryable<Document> query = context.Documents.Include(document => document.Subject);
+        IQueryable<Document> query = context.Documents
+            .AsNoTracking()
+            .Include(document => document.Subject);
         query = FilterByTitle(query, searchText);
         query = FilterByStatus(query, filter);
         query = Sort(query, sortOrder);
@@ -67,14 +83,16 @@ public class DocumentRepository : Repository<Document>, IDocumentRepository
     /// Core of the workflow: sets IsSubmitted in the database.
     /// Once IsSubmitted is true, the document automatically drops out of the due date query.
     /// </summary>
-    public void SetSubmitted(int id, bool isSubmitted)
+    /// <returns>false if there is no document with this id (e.g. deleted in the meantime).</returns>
+    public bool SetSubmitted(int id, bool isSubmitted)
     {
-        using var context = new AppDbContext();
+        using var context = CreateContext();
         var document = context.Documents.Find(id);
-        if (document == null) return;
+        if (document == null) return false;
 
         document.IsSubmitted = isSubmitted;
         context.SaveChanges();
+        return true;
     }
 
     private static IQueryable<Document> FilterByTitle(IQueryable<Document> query, string searchText)
@@ -84,13 +102,25 @@ public class DocumentRepository : Repository<Document>, IDocumentRepository
         // In SQLite, LIKE ignores case only for A-Z. To also find umlauts
         // ("PRÜF" finds "Prüfung"), the title is additionally compared with the
         // lower-case and the upper-case variant of the search text.
-        var pattern = $"%{searchText.Trim()}%";
-        var patternLower = pattern.ToLower();
-        var patternUpper = pattern.ToUpper();
+        var pattern = $"%{EscapeLikePattern(searchText.Trim())}%";
+        var patternLower = pattern.ToLowerInvariant();
+        var patternUpper = pattern.ToUpperInvariant();
 
-        return query.Where(document => EF.Functions.Like(document.Title, pattern)
-                                       || EF.Functions.Like(document.Title, patternLower)
-                                       || EF.Functions.Like(document.Title, patternUpper));
+        return query.Where(document => EF.Functions.Like(document.Title, pattern, LikeEscapeCharacter)
+                                       || EF.Functions.Like(document.Title, patternLower, LikeEscapeCharacter)
+                                       || EF.Functions.Like(document.Title, patternUpper, LikeEscapeCharacter));
+    }
+
+    /// <summary>
+    /// % and _ are wildcards in LIKE. The user means them literally ("50%" should not
+    /// also find "500"), so they are prefixed with the escape character.
+    /// </summary>
+    public static string EscapeLikePattern(string text)
+    {
+        return text
+            .Replace(LikeEscapeCharacter, LikeEscapeCharacter + LikeEscapeCharacter)
+            .Replace("%", LikeEscapeCharacter + "%")
+            .Replace("_", LikeEscapeCharacter + "_");
     }
 
     private static IQueryable<Document> FilterByStatus(IQueryable<Document> query, DocumentFilter filter)

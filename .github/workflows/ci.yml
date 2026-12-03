@@ -1,0 +1,104 @@
+# Builds the WPF app and runs all tests on Windows - on every push and pull request.
+# The result (number of tests, failed tests, line coverage per folder) appears as
+# annotations and in the job summary of the run.
+name: Build und Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v5
+
+      - name: .NET 10 SDK installieren
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Pakete wiederherstellen
+        run: dotnet restore SchulApp.sln
+
+      - name: Bauen
+        run: dotnet build SchulApp.sln --configuration Release --no-restore
+
+      - name: Werkzeug für Code Coverage installieren
+        run: dotnet tool install --global dotnet-coverage
+
+      - name: Tests mit Code Coverage
+        env:
+          # The UI smoke tests save screenshots of the windows here.
+          SCHULAPP_SCREENSHOT_DIR: ${{ github.workspace }}\screenshots
+        run: dotnet-coverage collect "dotnet test SchulApp.sln --configuration Release --no-build --logger trx --results-directory TestResults" --output-format cobertura --output coverage.cobertura.xml
+
+      - name: Ergebnis zusammenfassen
+        if: always()
+        shell: pwsh
+        run: |
+          $summary = @("## Testergebnis", "")
+
+          foreach ($file in Get-ChildItem -Recurse -Filter *.trx -Path TestResults -ErrorAction SilentlyContinue) {
+            [xml]$trx = Get-Content $file.FullName
+            $counters = $trx.TestRun.ResultSummary.Counters
+            $line = "$($counters.passed) von $($counters.total) Tests bestanden, $($counters.failed) fehlgeschlagen"
+            Write-Output "::notice title=Tests::$line"
+            $summary += $line
+
+            foreach ($result in $trx.TestRun.Results.UnitTestResult | Where-Object { $_.outcome -eq 'Failed' }) {
+              $message = ($result.Output.ErrorInfo.Message -replace "`r?`n", ' ')
+              Write-Output "::error title=$($result.testName)::$message"
+              $summary += "- FEHLGESCHLAGEN: $($result.testName): $message"
+            }
+          }
+
+          if (Test-Path coverage.cobertura.xml) {
+            [xml]$coverage = Get-Content coverage.cobertura.xml
+            $areas = @{}
+
+            foreach ($class in $coverage.SelectNodes('//class')) {
+              $path = $class.filename -replace '\\', '/'
+              if ($path -match '/obj/' -or $path -match '/Migrations/' -or $path -match 'SchulApp\.Tests/') { continue }
+
+              $area = 'Fenster/App/Controls'
+              foreach ($folder in 'Dtos', 'Models', 'Services', 'DataAccess') {
+                if ($path -match "/$folder/") { $area = $folder }
+              }
+              if (-not $areas.ContainsKey($area)) { $areas[$area] = @{} }
+
+              foreach ($line in $class.SelectNodes('lines/line')) {
+                $key = "$path#$($line.number)"
+                $covered = [int]$line.hits -gt 0
+                if (-not $areas[$area].ContainsKey($key) -or $covered) { $areas[$area][$key] = $covered }
+              }
+            }
+
+            $summary += "", "## Zeilenabdeckung", "", "| Bereich | Abgedeckt | Anteil |", "|---|---|---|"
+            $totalLines = 0; $totalCovered = 0
+            foreach ($area in $areas.Keys | Sort-Object) {
+              $lines = $areas[$area].Count
+              $covered = ($areas[$area].Values | Where-Object { $_ }).Count
+              $totalLines += $lines; $totalCovered += $covered
+              $percent = if ($lines -gt 0) { [math]::Round(100 * $covered / $lines) } else { 0 }
+              Write-Output "::notice title=Coverage $area::$covered von $lines Zeilen ($percent %)"
+              $summary += "| $area | $covered von $lines | $percent % |"
+            }
+            $totalPercent = if ($totalLines -gt 0) { [math]::Round(100 * $totalCovered / $totalLines) } else { 0 }
+            Write-Output "::notice title=Coverage gesamt::$totalCovered von $totalLines Zeilen ($totalPercent %)"
+            $summary += "| **Gesamt** | **$totalCovered von $totalLines** | **$totalPercent %** |"
+          }
+
+          $summary -join "`n" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+
+      - name: Screenshots der Fenster hochladen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots
+          if-no-files-found: ignore

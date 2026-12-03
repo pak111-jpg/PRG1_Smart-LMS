@@ -1,0 +1,28 @@
+<Window x:Class="SchulApp.EditDocumentWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:SchulApp.Controls"
+        Title="SchulApp – Dokument bearbeiten"
+        SizeToContent="Height" Width="760"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        FontFamily="Segoe UI"
+        UseLayoutRounding="True"
+        Background="#FFF7F8FC"
+        Loaded="Window_Loaded">
+
+    <!-- Dialog for changing a document. It reuses the user control of the main
+         window; only the button text differs. -->
+    <Border Style="{StaticResource Card}" Margin="20">
+        <StackPanel>
+            <TextBlock Text="Dokument bearbeiten" Style="{StaticResource CardTitle}"/>
+            <TextBlock x:Name="TxtSubtitle" Style="{StaticResource SecondaryText}" Margin="0,2,0,14"/>
+
+            <controls:DocumentInput x:Name="InputForm" SubmitRequested="InputForm_SubmitRequested"/>
+
+            <Button Content="Abbrechen" Style="{StaticResource ButtonSecondary}"
+                    HorizontalAlignment="Right" IsCancel="True" Margin="0,14,0,0"/>
+        </StackPanel>
+    </Border>
+</Window>

@@ -1,3 +1,4 @@
+using SchulApp.Dtos;
 using SchulApp.Models;
 using SchulApp.Services;
 using SchulApp.Tests.Fakes;
@@ -21,8 +22,8 @@ public class DocumentServiceTests
 
         // Assert
         var saved = repository.GetById(document.Id);
-        Assert.True(saved != null, "The document was not saved");
-        Assert.Equal("Serie 1", saved!.Title);
+        Assert.NotNull(saved);
+        Assert.Equal("Serie 1", saved.Title);
         Assert.Equal(DocumentTypes.Project, saved.Type);
         Assert.Equal("2030-05-17", saved.DueDate);
         Assert.Equal(SubjectId, saved.SubjectId);
@@ -50,8 +51,198 @@ public class DocumentServiceTests
         var service = new DocumentService(repository);
 
         // Act + Assert
-        Assert.Throws<ValidationException>(() => service.Add("  ", DocumentTypes.Assignment, null, null, SubjectId));
-        Assert.True(repository.GetAll().Count == 0, "A document was saved despite the empty title");
+        var exception = Assert.Throws<ValidationException>(
+            () => service.Add("  ", DocumentTypes.Assignment, null, null, SubjectId));
+        Assert.Equal(DocumentService.MessageTitleMissing, exception.Message);
+        Assert.Empty(repository.GetAll());
+    }
+
+    [Fact]
+    public void Add_TitleTooLong_ThrowsValidationException()
+    {
+        // Arrange
+        var repository = new FakeDocumentRepository();
+        var service = new DocumentService(repository);
+        string tooLongTitle = new('x', DocumentService.MaxTitleLength + 1);
+
+        // Act + Assert
+        Assert.Throws<ValidationException>(() => service.Add(tooLongTitle, null, null, null, SubjectId));
+        Assert.Empty(repository.GetAll());
+    }
+
+    [Fact]
+    public void Add_UnknownType_ThrowsValidationException()
+    {
+        // Arrange
+        var repository = new FakeDocumentRepository();
+        var service = new DocumentService(repository);
+
+        // Act + Assert
+        Assert.Throws<ValidationException>(() => service.Add("Serie 1", "Kochrezept", null, null, SubjectId));
+        Assert.Empty(repository.GetAll());
+    }
+
+    [Theory]
+    [InlineData(1999, 12, 31)]
+    [InlineData(2100, 1, 1)]
+    public void Add_DueDateOutsidePlausibleRange_ThrowsValidationException(int year, int month, int day)
+    {
+        // Arrange
+        var repository = new FakeDocumentRepository();
+        var service = new DocumentService(repository);
+
+        // Act + Assert
+        Assert.Throws<ValidationException>(
+            () => service.Add("Serie 1", null, null, new DateTime(year, month, day), SubjectId));
+        Assert.Empty(repository.GetAll());
+    }
+
+    [Fact]
+    public void Add_DueDateOnRangeLimits_IsAccepted()
+    {
+        // Arrange
+        var repository = new FakeDocumentRepository();
+        var service = new DocumentService(repository);
+
+        // Act
+        service.Add("Früheste Frist", null, null, DocumentService.EarliestDueDate, SubjectId);
+        service.Add("Späteste Frist", null, null, DocumentService.LatestDueDate, SubjectId);
+
+        // Assert
+        Assert.Equal(2, repository.GetAll().Count);
+    }
+
+    [Fact]
+    public void Add_DueDateWithTime_StoresDateOnly()
+    {
+        // Arrange
+        var repository = new FakeDocumentRepository();
+        var service = new DocumentService(repository);
+
+        // Act
+        var document = service.Add("Serie 1", null, null, new DateTime(2030, 5, 17, 14, 30, 0), SubjectId);
+
+        // Assert
+        Assert.Equal("2030-05-17", repository.GetById(document.Id)!.DueDate);
+    }
+
+    [Fact]
+    public void Add_BlankFilePath_StoresNoFile()
+    {
+        // Arrange
+        var repository = new FakeDocumentRepository();
+        var service = new DocumentService(repository);
+
+        // Act
+        var document = service.Add("Serie 1", null, "   ", null, SubjectId);
+
+        // Assert
+        Assert.Null(repository.GetById(document.Id)!.FilePath);
+        Assert.Equal(DisplayTexts.NoValue, document.FileDisplay);
+    }
+
+    [Fact]
+    public void GetForEdit_ExistingDocument_ReturnsRawValues()
+    {
+        // Arrange
+        var service = new DocumentService(new FakeDocumentRepository());
+        int documentId = service.Add("Serie 1", DocumentTypes.Exam, @"C:\Schule\serie1.pdf",
+            new DateTime(2030, 5, 17), SubjectId).Id;
+
+        // Act
+        DocumentEditDto values = service.GetForEdit(documentId);
+
+        // Assert
+        Assert.Equal(documentId, values.Id);
+        Assert.Equal("Serie 1", values.Title);
+        Assert.Equal(DocumentTypes.Exam, values.Type);
+        Assert.Equal(@"C:\Schule\serie1.pdf", values.FilePath);
+        Assert.Equal(new DateTime(2030, 5, 17), values.DueDate);
+    }
+
+    [Fact]
+    public void GetForEdit_NonExistingDocument_ThrowsValidationException()
+    {
+        // Arrange
+        var service = new DocumentService(new FakeDocumentRepository());
+
+        // Act + Assert
+        var exception = Assert.Throws<ValidationException>(() => service.GetForEdit(999));
+        Assert.Equal(DocumentService.MessageDocumentNotFound, exception.Message);
+    }
+
+    [Fact]
+    public void Update_ValidChanges_SavesThemAndKeepsStatusAndSubject()
+    {
+        // Arrange
+        var repository = new FakeDocumentRepository();
+        var service = new DocumentService(repository);
+        int documentId = service.Add("Serie 1", DocumentTypes.Assignment, null, null, SubjectId).Id;
+        service.MarkAsSubmitted(documentId);
+        var changes = new DocumentEditDto
+        {
+            Id = documentId,
+            Title = "  Serie 1 (korrigiert) ",
+            Type = DocumentTypes.Project,
+            FilePath = @"C:\Schule\serie1.pdf",
+            DueDate = new DateTime(2030, 6, 1)
+        };
+
+        // Act
+        DocumentDto result = service.Update(changes);
+
+        // Assert
+        var saved = repository.GetById(documentId)!;
+        Assert.Equal("Serie 1 (korrigiert)", saved.Title);
+        Assert.Equal(DocumentTypes.Project, saved.Type);
+        Assert.Equal(@"C:\Schule\serie1.pdf", saved.FilePath);
+        Assert.Equal("2030-06-01", saved.DueDate);
+        Assert.True(saved.IsSubmitted, "Editing must not reset the submission status");
+        Assert.Equal(SubjectId, saved.SubjectId);
+        Assert.Equal("Serie 1 (korrigiert)", result.Title);
+    }
+
+    [Fact]
+    public void Update_RemoveDueDate_StoresNoDueDate()
+    {
+        // Arrange
+        var repository = new FakeDocumentRepository();
+        var service = new DocumentService(repository);
+        int documentId = service.Add("Serie 1", null, null, new DateTime(2030, 5, 17), SubjectId).Id;
+        DocumentEditDto changes = service.GetForEdit(documentId);
+        changes.DueDate = null;
+
+        // Act
+        service.Update(changes);
+
+        // Assert
+        Assert.Null(repository.GetById(documentId)!.DueDate);
+    }
+
+    [Fact]
+    public void Update_EmptyTitle_ThrowsAndKeepsOldValues()
+    {
+        // Arrange
+        var repository = new FakeDocumentRepository();
+        var service = new DocumentService(repository);
+        int documentId = service.Add("Serie 1", null, null, null, SubjectId).Id;
+        DocumentEditDto changes = service.GetForEdit(documentId);
+        changes.Title = "   ";
+
+        // Act + Assert
+        Assert.Throws<ValidationException>(() => service.Update(changes));
+        Assert.Equal("Serie 1", repository.GetById(documentId)!.Title);
+    }
+
+    [Fact]
+    public void Update_NonExistingDocument_ThrowsValidationException()
+    {
+        // Arrange
+        var service = new DocumentService(new FakeDocumentRepository());
+        var changes = new DocumentEditDto { Id = 999, Title = "Serie 1", Type = DocumentTypes.Assignment };
+
+        // Act + Assert
+        Assert.Throws<ValidationException>(() => service.Update(changes));
     }
 
     [Fact]
@@ -89,7 +280,20 @@ public class DocumentServiceTests
     }
 
     [Fact]
-    public void MarkAsSubmitted_NonExistingDocument_ChangesNothing()
+    public void ToggleSubmission_DeletedDocument_ThrowsValidationException()
+    {
+        // Arrange
+        var service = new DocumentService(new FakeDocumentRepository());
+        var document = service.Add("Serie 1", null, null, null, SubjectId);
+        service.Delete(document.Id);
+
+        // Act + Assert
+        var exception = Assert.Throws<ValidationException>(() => service.ToggleSubmission(document));
+        Assert.Equal(DocumentService.MessageDocumentNotFound, exception.Message);
+    }
+
+    [Fact]
+    public void MarkAsSubmitted_NonExistingDocument_ThrowsAndChangesNothing()
     {
         // Arrange
         var repository = new FakeDocumentRepository();
@@ -97,29 +301,29 @@ public class DocumentServiceTests
         int documentId = service.Add("Serie 1", null, null, null, SubjectId).Id;
         int unknownId = 999;
 
-        // Act
-        service.MarkAsSubmitted(unknownId);
-
-        // Assert
+        // Act + Assert
+        Assert.Throws<ValidationException>(() => service.MarkAsSubmitted(unknownId));
         Assert.False(repository.GetById(documentId)!.IsSubmitted, "Another document was wrongly marked as submitted");
     }
 
     [Fact]
-    public void GetOpenDueDates_SubmittedDocument_DropsOutOfTheDueDateOverview()
+    public void GetOpenDueDates_SubmittedDocument_IsMappedWithoutSubmittedOnes()
     {
-        // Arrange
+        // Arrange: the filtering itself happens in the repository (tested in
+        // DocumentRepositoryTests against SQLite); here only the mapping is checked.
         var service = new DocumentService(new FakeDocumentRepository());
         var tomorrow = DateTime.Today.AddDays(1);
         int submittedId = service.Add("Abgegeben", null, null, tomorrow, SubjectId).Id;
         service.Add("Offen", null, null, tomorrow, SubjectId);
-        service.Add("Ohne Frist", null, null, null, SubjectId);
         service.MarkAsSubmitted(submittedId);
 
         // Act
         var dueDates = service.GetOpenDueDates();
 
         // Assert
-        Assert.Equal("Offen", dueDates.Single().Title);
+        var dueDate = Assert.Single(dueDates);
+        Assert.Equal("Offen", dueDate.Title);
+        Assert.Equal("morgen fällig", dueDate.RemainingText);
     }
 
     [Fact]
@@ -157,6 +361,6 @@ public class DocumentServiceTests
         service.Delete(documentId);
 
         // Assert
-        Assert.True(repository.GetById(documentId) == null, "The document still exists after deleting");
+        Assert.Null(repository.GetById(documentId));
     }
 }

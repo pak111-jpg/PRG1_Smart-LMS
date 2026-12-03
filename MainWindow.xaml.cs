@@ -40,8 +40,7 @@ public partial class MainWindow : Window
             InputForm.SetTypes(_documentService.GetDocumentTypes());
             TxtToday.Text = DateTime.Today.ToString("dddd, dd. MMMM yyyy");
 
-            LoadSubjects();
-            LoadDueDates();
+            ReloadLists();
             ShowStatus("Bereit.");
         }
         catch (Exception ex)
@@ -103,6 +102,34 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// Opens the edit dialog for the selected subject. The dialog saves through the
+    /// SubjectService itself; afterwards the lists are reloaded in any case, because
+    /// the subject name also appears in the due date list.
+    /// </summary>
+    private void BtnEditSubject_Click(object sender, RoutedEventArgs e)
+    {
+        if (LstSubjects.SelectedItem is not SubjectDto subject)
+        {
+            ShowHint("Wähle links ein Fach aus.");
+            return;
+        }
+
+        var dialog = new EditSubjectWindow(_subjectService, subject) { Owner = this };
+        bool isSaved = dialog.ShowDialog() == true;
+
+        try
+        {
+            ReloadLists(subject.Id);
+            if (isSaved)
+                ShowStatus($"Fach \"{dialog.SavedName}\" gespeichert.");
+        }
+        catch (Exception ex)
+        {
+            ShowError("Die Daten konnten nicht geladen werden.", ex);
+        }
+    }
+
     private void BtnDeleteSubject_Click(object sender, RoutedEventArgs e)
     {
         if (LstSubjects.SelectedItem is not SubjectDto subject)
@@ -122,8 +149,7 @@ public partial class MainWindow : Window
         try
         {
             _subjectService.Delete(subject.Id);
-            LoadSubjects();
-            LoadDueDates();
+            ReloadLists();
             ShowStatus($"Fach \"{subject.Name}\" gelöscht.");
         }
         catch (Exception ex)
@@ -147,14 +173,14 @@ public partial class MainWindow : Window
             TxtDocumentCount.Text = string.Empty;
             TxtNoDocuments.Visibility = Visibility.Collapsed;
             PrgSubmission.Visibility = Visibility.Collapsed;
-            InputForm.IsAddEnabled = false;
+            InputForm.IsSubmitEnabled = false;
             return;
         }
 
         List<DocumentDto> documents = _documentService.GetBySubject(subject.Id);
 
         GrdDocuments.ItemsSource = documents;
-        InputForm.IsAddEnabled = true;
+        InputForm.IsSubmitEnabled = true;
 
         int openCount = _documentService.CountOpen(documents);
         TxtSubjectSubtitle.Text = string.IsNullOrWhiteSpace(subject.Teacher)
@@ -172,10 +198,10 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Reacts to the AddRequested event of the DocumentInput user control:
+    /// Reacts to the SubmitRequested event of the DocumentInput user control:
     /// reads the inputs from the control and saves them through the service.
     /// </summary>
-    private void InputForm_AddRequested(object? sender, EventArgs e)
+    private void InputForm_SubmitRequested(object? sender, EventArgs e)
     {
         if (LstSubjects.SelectedItem is not SubjectDto subject)
         {
@@ -198,8 +224,7 @@ public partial class MainWindow : Window
             InputForm.FocusTitle();
 
             // Also reloads the document list and updates the counters in the subject.
-            LoadSubjects(subject.Id);
-            LoadDueDates();
+            ReloadLists(subject.Id);
             ShowStatus(document.HasDueDate
                 ? $"\"{title}\" abgelegt, Frist {document.DueDateDisplay}."
                 : $"\"{title}\" abgelegt.");
@@ -228,16 +253,64 @@ public partial class MainWindow : Window
             bool isNowSubmitted = _documentService.ToggleSubmission(document);
 
             // Also reloads the document list and updates the counters in the subject.
-            LoadSubjects();
-            LoadDueDates();
+            ReloadLists();
 
             ShowStatus(isNowSubmitted
                 ? $"\"{document.Title}\" ist abgegeben."
                 : $"\"{document.Title}\" ist wieder offen.");
         }
+        catch (ValidationException ex)
+        {
+            ShowHint(ex.Message);
+            ReloadLists();
+        }
         catch (Exception ex)
         {
             ShowError("Der Status konnte nicht geändert werden.", ex);
+        }
+    }
+
+    private void BtnEditDocument_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is DocumentDto document)
+            EditDocument(document);
+    }
+
+    private void MnuEditDocument_Click(object sender, RoutedEventArgs e)
+    {
+        if (GrdDocuments.SelectedItem is not DocumentDto document)
+        {
+            ShowHint("Wähle zuerst in der Tabelle ein Dokument aus.");
+            return;
+        }
+
+        EditDocument(document);
+    }
+
+    /// <summary>
+    /// Loads the current values of the document, opens the edit dialog and reloads
+    /// the view afterwards. The dialog saves through the DocumentService itself.
+    /// </summary>
+    private void EditDocument(DocumentDto document)
+    {
+        try
+        {
+            DocumentEditDto values = _documentService.GetForEdit(document.Id);
+            var dialog = new EditDocumentWindow(_documentService, values) { Owner = this };
+            bool isSaved = dialog.ShowDialog() == true;
+
+            ReloadLists();
+            if (isSaved && dialog.SavedDocument != null)
+                ShowStatus($"\"{dialog.SavedDocument.Title}\" gespeichert.");
+        }
+        catch (ValidationException ex)
+        {
+            ShowHint(ex.Message);
+            ReloadLists();
+        }
+        catch (Exception ex)
+        {
+            ShowError("Das Dokument konnte nicht bearbeitet werden.", ex);
         }
     }
 
@@ -252,14 +325,24 @@ public partial class MainWindow : Window
         try
         {
             _documentService.Delete(document.Id);
-            LoadSubjects((LstSubjects.SelectedItem as SubjectDto)?.Id ?? 0);
-            LoadDueDates();
+            ReloadLists();
             ShowStatus($"\"{document.Title}\" gelöscht.");
         }
         catch (Exception ex)
         {
             ShowError("Das Dokument konnte nicht gelöscht werden.", ex);
         }
+    }
+
+    /// <summary>
+    /// Reloads the subject list - which also reloads the documents of the selected
+    /// subject - and the due date list. Without MVVM this is how the view stays up to date.
+    /// </summary>
+    /// <param name="selectSubjectId">Subject to select afterwards; 0 keeps the current selection.</param>
+    private void ReloadLists(int selectSubjectId = 0)
+    {
+        LoadSubjects(selectSubjectId);
+        LoadDueDates();
     }
 
     private void LoadDueDates()
@@ -285,9 +368,13 @@ public partial class MainWindow : Window
             _documentService.MarkAsSubmitted(document.Id);
 
             // Also reloads the document list and updates the counters in the subject.
-            LoadSubjects();
-            LoadDueDates();
+            ReloadLists();
             ShowStatus($"\"{document.Title}\" ist abgegeben.");
+        }
+        catch (ValidationException ex)
+        {
+            ShowHint(ex.Message);
+            ReloadLists();
         }
         catch (Exception ex)
         {
@@ -299,8 +386,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            LoadSubjects();
-            LoadDueDates();
+            ReloadLists();
             ShowStatus("Ansicht aktualisiert.");
         }
         catch (Exception ex)
