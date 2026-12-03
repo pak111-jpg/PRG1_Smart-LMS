@@ -10,8 +10,8 @@ using SchulApp.DataAccess;
 namespace SchulApp.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261203120000_UniqueUppercaseSubjectName")]
-    partial class UniqueUppercaseSubjectName
+    [Migration("20261203190000_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
