@@ -54,9 +54,9 @@ A6 bis A8 kamen mit der Überarbeitung für die LB1 dazu.
   Root). Dort entstehen Repositories und Services; sie werden
   über Konstruktoren als Interfaces weitergegeben.
 - **Alternative:** Ein DI-Container (`Microsoft.Extensions.DependencyInjection`). Bei vier
-  Services und drei Repositories wäre das mehr Aufwand als Nutzen.
-- **Folgen:** Alle Abhängigkeiten sind an einer Stelle lesbar. In den Tests werden Fakes
-  oder eine In-Memory-Datenbank eingesetzt, ohne dass sich der Code der Services ändert.
+  Services und zwei Repositories wäre das mehr Aufwand als Nutzen.
+- **Folgen:** Alle Abhängigkeiten sind an einer Stelle lesbar. In den Tests werden
+  Fake-Repositories eingesetzt, ohne dass sich der Code der Services ändert.
 
 ## A4 - Repository-Interfaces und generische Basisklasse
 
