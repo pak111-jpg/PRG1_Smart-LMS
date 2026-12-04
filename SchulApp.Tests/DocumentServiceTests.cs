@@ -294,6 +294,30 @@ public class DocumentServiceTests
     }
 
     [Fact]
+    public void GetOpenDueDates_ManyDocuments_LoadsEachTableOnlyOnce()
+    {
+        // Arrange: 30 documents in three subjects - with lazy loading this would be 1 + 30 queries.
+        for (int i = 1; i <= 3; i++)
+        {
+            var subject = new Subject { Name = $"FACH {i}" };
+            _subjects.Add(subject);
+            for (int day = 1; day <= 10; day++)
+                _service.Add($"Dokument {i}-{day}", null, null, new DateTime(2030, 1, day), subject.Id);
+        }
+        _documents.ResetQueryCount();
+        _subjects.ResetQueryCount();
+
+        // Act
+        var dueDates = _service.GetOpenDueDates();
+
+        // Assert: no N+1 - one query per table, no matter how many documents.
+        Assert.Equal(30, dueDates.Count);
+        Assert.All(dueDates, document => Assert.StartsWith("FACH", document.SubjectName));
+        Assert.Equal(1, _documents.QueryCount);
+        Assert.Equal(1, _subjects.QueryCount);
+    }
+
+    [Fact]
     public void GetFilePathToOpen_NoFileLinked_ThrowsValidationException()
     {
         // Arrange

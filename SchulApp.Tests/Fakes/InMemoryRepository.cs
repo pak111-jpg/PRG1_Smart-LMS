@@ -16,6 +16,12 @@ public class InMemoryRepository<T> : IRepository<T> where T : class
     private readonly Action<T, int> _setId;
     private int _nextId = 1;
 
+    /// <summary>
+    /// How often data was read (GetAll, GetById, Find) - one call stands for one
+    /// query in the real repository. This makes the N+1 problem visible in tests.
+    /// </summary>
+    public int QueryCount { get; private set; }
+
     /// <param name="getId">Reads the id of an entity.</param>
     /// <param name="setId">Sets the id of a new entity - like the database does on saving.</param>
     public InMemoryRepository(Func<T, int> getId, Action<T, int> setId)
@@ -26,17 +32,26 @@ public class InMemoryRepository<T> : IRepository<T> where T : class
 
     public List<T> GetAll()
     {
+        QueryCount++;
         return _items.ToList();
     }
 
     public T? GetById(int id)
     {
+        QueryCount++;
         return _items.FirstOrDefault(item => _getId(item) == id);
     }
 
     public List<T> Find(Expression<Func<T, bool>> filter)
     {
+        QueryCount++;
         return _items.Where(filter.Compile()).ToList();
+    }
+
+    /// <summary>Sets the query counter back to zero, e.g. after the arrange part of a test.</summary>
+    public void ResetQueryCount()
+    {
+        QueryCount = 0;
     }
 
     public void Add(T entity)

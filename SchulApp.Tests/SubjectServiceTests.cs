@@ -182,6 +182,29 @@ public class SubjectServiceTests
     }
 
     [Fact]
+    public void GetAll_ManySubjects_LoadsEachTableOnlyOnce()
+    {
+        // Arrange: 10 subjects with 3 documents each.
+        for (int i = 1; i <= 10; i++)
+        {
+            int subjectId = _service.Add($"Fach {i}", null);
+            for (int j = 1; j <= 3; j++)
+                _documents.Add(new Document { Title = $"Dokument {j}", SubjectId = subjectId });
+        }
+        _subjects.ResetQueryCount();
+        _documents.ResetQueryCount();
+
+        // Act
+        var subjects = _service.GetAll();
+
+        // Assert: no N+1 - the documents are not loaded per subject.
+        Assert.Equal(10, subjects.Count);
+        Assert.All(subjects, subject => Assert.Equal(3, subject.DocumentCount));
+        Assert.Equal(1, _subjects.QueryCount);
+        Assert.Equal(1, _documents.QueryCount);
+    }
+
+    [Fact]
     public void GetAll_SubjectWithoutTeacherAndDocuments_ShowsPlaceholders()
     {
         // Arrange
