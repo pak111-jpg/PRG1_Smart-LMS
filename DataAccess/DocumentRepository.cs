@@ -1,57 +1,23 @@
-using Microsoft.EntityFrameworkCore;
 using SchulApp.Models;
 
 namespace SchulApp.DataAccess;
 
 /// <summary>
-/// Repository for the Document table. Every method creates its own short-lived
-/// context and disposes it with using.
+/// Repository for the Document table. Everything except the consistent spelling
+/// before saving comes from the generic base class Repository.
 /// </summary>
-public class DocumentRepository : IRepository<Document>
+public class DocumentRepository : Repository<Document>
 {
-    public List<Document> GetAll()
-    {
-        using var context = new AppDbContext();
-        return context.Documents.AsNoTracking().ToList();
-    }
-
-    public Document? GetById(int id)
-    {
-        using var context = new AppDbContext();
-        return context.Documents.Find(id);
-    }
-
-    public void Add(Document entity)
+    public override void Add(Document entity)
     {
         Normalize(entity);
-
-        using var context = new AppDbContext();
-        context.Documents.Add(entity);
-
-        // On save, EF Core writes the new id directly into the entity.
-        context.SaveChanges();
+        base.Add(entity);
     }
 
-    public void Update(Document entity)
+    public override void Update(Document entity)
     {
         Normalize(entity);
-
-        using var context = new AppDbContext();
-
-        // Mark only this one entity as modified - a subject that was loaded along
-        // with it (Document.Subject) is not saved.
-        context.Entry(entity).State = EntityState.Modified;
-        context.SaveChanges();
-    }
-
-    public void Delete(int id)
-    {
-        using var context = new AppDbContext();
-        var document = context.Documents.Find(id);
-        if (document == null) return;
-
-        context.Documents.Remove(document);
-        context.SaveChanges();
+        base.Update(entity);
     }
 
     /// <summary>

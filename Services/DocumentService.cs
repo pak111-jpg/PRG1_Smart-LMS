@@ -39,11 +39,13 @@ public class DocumentService
         return DocumentTypes.All;
     }
 
-    /// <summary>All documents of a subject: open ones first, then by due date, then by title.</summary>
+    /// <summary>
+    /// All documents of a subject: open ones first, then by due date, then by title.
+    /// The database filters by subject (WHERE); the few rows are then sorted here.
+    /// </summary>
     public List<DocumentDto> GetBySubject(int subjectId)
     {
-        List<Document> documents = _repository.GetAll()
-            .Where(document => document.SubjectId == subjectId)
+        List<Document> documents = _repository.Find(document => document.SubjectId == subjectId)
             .OrderBy(document => document.IsSubmitted)
             .ThenBy(document => !document.HasDueDate)
             .ThenBy(document => document.DueDate)
@@ -55,12 +57,14 @@ public class DocumentService
 
     /// <summary>
     /// Due date overview: open documents with a due date, ascending by due date.
-    /// The list shows the subject name, so every document gets its subject assigned.
+    /// The database filters the open documents with a due date (WHERE). The list
+    /// shows the subject name, so every document gets its subject assigned: two
+    /// queries in total, no matter how many documents there are (no N+1).
     /// </summary>
     public List<DocumentDto> GetOpenDueDates()
     {
-        List<Document> documents = _repository.GetAll()
-            .Where(document => !document.IsSubmitted && document.HasDueDate)
+        List<Document> documents = _repository.Find(document => !document.IsSubmitted && document.DueDate != null)
+            .Where(document => document.HasDueDate)
             .OrderBy(document => document.DueDate)
             .ToList();
 

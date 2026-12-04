@@ -6,9 +6,8 @@ namespace SchulApp.DataAccess;
 /// Brings the SQLite database up to date at startup. The schema comes from the
 /// EF Core migrations in the Migrations folder.
 /// </summary>
-public class DbInitializer
+public class DbInitializer : IDbInitializer
 {
-    /// <summary>Creates the database or applies all migrations that are still missing.</summary>
     public void Initialize()
     {
         using var context = new AppDbContext();

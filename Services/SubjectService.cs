@@ -111,13 +111,13 @@ public class SubjectService
     }
 
     /// <summary>
-    /// Names are stored in upper case, so a plain comparison is enough. The subject
-    /// with the id exceptId does not count - it may keep its own name when edited.
+    /// Names are stored in upper case, so a plain comparison is enough - the
+    /// database answers it (WHERE). The subject with the id exceptId does not
+    /// count - it may keep its own name when edited.
     /// </summary>
     private bool NameExists(string normalizedName, int exceptId)
     {
-        return _repository.GetAll()
-            .Any(subject => subject.Id != exceptId && subject.Name == normalizedName);
+        return _repository.Find(subject => subject.Name == normalizedName && subject.Id != exceptId).Count > 0;
     }
 
     /// <returns>The trimmed teacher, or an empty text.</returns>

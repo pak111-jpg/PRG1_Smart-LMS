@@ -9,9 +9,9 @@ namespace SchulApp;
 
 /// <summary>
 /// Entry point of the app and the only place that knows all layers (composition
-/// root): the concrete repository classes are created here and passed to the
-/// services through their constructors as interfaces (dependency injection by
-/// hand). The windows only receive ready-made services.
+/// root): the concrete repository classes and the database initializer are created
+/// here and passed to the services through their constructors as interfaces
+/// (dependency injection by hand). The windows only receive ready-made services.
 /// </summary>
 public partial class App : Application
 {
@@ -23,11 +23,12 @@ public partial class App : Application
         // message instead of ending the app without a word.
         DispatcherUnhandledException += App_DispatcherUnhandledException;
 
+        IDbInitializer dbInitializer = new DbInitializer();
         IRepository<Subject> subjectRepository = new SubjectRepository();
         IRepository<Document> documentRepository = new DocumentRepository();
 
         var mainWindow = new MainWindow(
-            new StartupService(subjectRepository, documentRepository),
+            new StartupService(dbInitializer, subjectRepository, documentRepository),
             new SubjectService(subjectRepository, documentRepository),
             new DocumentService(documentRepository, subjectRepository));
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using SchulApp.DataAccess;
 using SchulApp.Models;
 
@@ -5,22 +6,26 @@ namespace SchulApp.Services;
 
 /// <summary>
 /// Workflow at program start: prepare the database and create sample data on the
-/// very first start. The UI only calls Initialize().
+/// very first start. The UI only calls Initialize(). Like the other services it
+/// only knows interfaces from the data access layer.
 /// </summary>
 public class StartupService
 {
+    private readonly IDbInitializer _dbInitializer;
     private readonly IRepository<Subject> _subjectRepository;
     private readonly IRepository<Document> _documentRepository;
 
-    public StartupService(IRepository<Subject> subjectRepository, IRepository<Document> documentRepository)
+    public StartupService(IDbInitializer dbInitializer, IRepository<Subject> subjectRepository,
+        IRepository<Document> documentRepository)
     {
+        _dbInitializer = dbInitializer;
         _subjectRepository = subjectRepository;
         _documentRepository = documentRepository;
     }
 
     public void Initialize()
     {
-        new DbInitializer().Initialize();
+        _dbInitializer.Initialize();
         CreateSampleData();
     }
 
@@ -58,7 +63,7 @@ public class StartupService
         {
             Title = title,
             Type = type,
-            DueDate = dueDate?.ToString(Document.DueDateFormat),
+            DueDate = dueDate?.ToString(Document.DueDateFormat, CultureInfo.InvariantCulture),
             SubjectId = subjectId
         });
     }
