@@ -47,18 +47,15 @@ In K4 noch offen, mit der Umstellung auf Englisch erledigt:
 | `"yyyy-MM-dd"` | DocumentService, StartupService, DocumentRepository (3x) | `Document.DueDateFormat` |
 | `"yyyy-MM-dd HH:mm:ss"` | SubjectService, SubjectRepository (2x) | `Subject.CreatedAtFormat` |
 | `"Auftrag"`, `"Prüfung"` | XAML der Eingabemaske, DocumentService, StartupService | Klasse `DocumentTypes` (inkl. `Default` und `All`); die ComboBox wird daraus gefüllt. |
-| `"–"` | DocumentService, StatisticsService | `DisplayTexts.NoValue` |
+| `"–"` | DocumentService | `DisplayTexts.NoValue` |
 | `"✓"`, `"○"`, `"Abgegeben"`, `"Offen"`, `"dd.MM.yyyy"` | Mapping im DocumentService | Konstanten in `DocumentMapper` |
 | `"Keine Lehrperson"`, `"?"`, `2` (Anzahl Initialen) | Mapping im SubjectService | Konstanten in `SubjectMapper` |
-| `100.0` | StatisticsService | `OneHundredPercent` |
 
 ### DRY
 
 - "1 Dokument" / "n Dokumente" stand an drei Stellen. Jetzt:
   `DisplayTexts.DocumentCount(count)`. Dabei ist ein Anzeigefehler verschwunden:
   Der Kopf der Dokumentenliste zeigte "1 Dokumente".
-- Die Sortierung "ohne Frist ans Ende, dann nach Frist, dann nach Titel" stand im
-  `DocumentRepository` zweimal und liegt jetzt in `SortByDueDate`.
 
 ## B2 - Single Responsibility
 
@@ -70,12 +67,7 @@ in `DocumentMapper` und `SubjectMapper`. Eine Änderung an einem Anzeigetext bet
 noch den Mapper, eine Änderung an einer Regel nur noch den Service - und beides lässt
 sich getrennt testen.
 
-**2. Eine Methode, drei Aufgaben.** `DocumentRepository.Search` filterte nach Titel,
-filterte nach Status (switch) und sortierte (switch) in einer einzigen Methode. Sie ruft
-jetzt drei Methoden mit je einer Aufgabe auf: `FilterByTitle`, `FilterByStatus` und
-`Sort`.
-
-**3. Systemuhr aus der Regel entfernt.** Die Regel "überfällig" in `Document` und die
+**2. Systemuhr aus der Regel entfernt.** Die Regel "überfällig" in `Document` und die
 Berechnung der Restzeit griffen direkt auf `DateTime.Today` zu. Neu wird der Stichtag
 übergeben (`IsOverdueOn(referenceDate)`, `GetRemainingText(dueDate, today)`); nur die
 Services fragen die Uhr ab. Dadurch sind die Regeln mit festen Daten testbar.
@@ -104,8 +96,8 @@ Tests ausführen: Test-Explorer in Visual Studio oder `dotnet test` im Projektor
 Alle Tests folgen dem AAA-Muster; die Namen sind nach
 `Method_Scenario_ExpectedResult` aufgebaut. Die Service-Tests prüfen nur Regeln, die der
 Service entscheidet, bevor er das Repository aufruft, und Methoden, die nur rechnen. Kein
-Test erreicht die Datenbank. Speichern, Ändern, Löschen, die Eindeutigkeit der Fachnamen,
-die Suche und die Migration prüfen wir von Hand in der laufenden App.
+Test erreicht die Datenbank. Speichern, Ändern, Löschen, die Eindeutigkeit der Fachnamen
+und die Migration prüfen wir von Hand in der laufenden App.
 
 ## B4 - Kontrolle
 
@@ -117,16 +109,6 @@ Negativtests (echte Fehlerfälle) sind unter anderem:
 
 Stand der Prüfung: `dotnet test` mit .NET 10, 40 von 40 Tests grün (04.12.2026).
 
-## Challenge: Testabdeckung
-
-- Methode mit mehreren Fallunterscheidungen: `DocumentMapper.GetRemainingText` hat sechs
-  Fälle (ohne Frist, mehrere Tage überfällig, 1 Tag überfällig, heute, morgen, in
-  mehreren Tagen) - pro Fall ein eigener Test in `DocumentMapperTests`.
-- Anzahl Tests im Projekt: **40**.
-- Code Coverage: Für den heutigen Stand haben wir keine Messung. Die Tests decken Mapper,
-  Anzeigeregeln, die Einstellungsdatei und die Eingaberegeln der Services ab; die
-  Repository-Klassen und das Code-Behind der Fenster sind nicht automatisiert getestet.
-
 ## Reflexion & KI-Protokoll (K4)
 
 Fortsetzung des Protokolls aus K0-K3.
@@ -135,7 +117,7 @@ Fortsetzung des Protokolls aus K0-K3.
 |----|-------|--------------------|--------------------------|------------------|---------|
 | K4-1 | Code-Review (B1, B2) | "Weiter mit K4" - K4-Unterlagen und Naming-Zusatzblatt als Vorgabe, bestehender Code als Kontext. | Liste der Naming-Verstösse, Magic Strings und SRP-Stellen (siehe oben) und deren Umsetzung. | Gut: Die KI hat das Naming-Zusatzblatt als Checkliste genommen und jede Änderung einer Regel zugeordnet. Offen blieb damals die gemischte Sprache (englische Namen aus den Unterlagen neben deutschen); das haben wir erst später mit der Umstellung auf Englisch behoben. | Formatierung in einer Serviceklasse ist ein Verstoss gegen Single Responsibility, auch wenn die Schichten formal stimmen. |
 | K4-2 | Testprojekt (B3) | Teil von K4-1. | Solution und xUnit-Testprojekt. | Besonderheit: Weil das Testprojekt in einem Unterordner des Hauptprojekts liegt, musste `SchulApp.csproj` diesen Ordner vom Kompilieren ausschliessen. | Ein Testprojekt im Unterordner des Hauptprojekts wird sonst vom Hauptprojekt mitkompiliert. |
-| K4-3 | Tests generieren (B3, Challenge) | Teil von K4-1. | 35 Tests in fünf Testklassen, davon pro Fall der Restzeit-Berechnung einer. | Korrigiert: Eine Analyzer-Warnung (`Assert.Equal` für die Listengrösse) wurde auf `Assert.Single` geändert. Zu prüfen war, ob die Tests die richtigen Regeln festschreiben: "am Tag der Frist noch nicht überfällig" und "Fachname unabhängig von Gross-/Kleinschreibung eindeutig". Beide Regeln galten schon im ersten K0-Stand. | Damit eine Regel mit Datum testbar ist, darf sie nicht selbst die Systemuhr abfragen; der Stichtag wird übergeben. |
+| K4-3 | Tests generieren (B3) | Teil von K4-1. | 35 Tests in fünf Testklassen, davon pro Fall der Restzeit-Berechnung einer. | Korrigiert: Eine Analyzer-Warnung (`Assert.Equal` für die Listengrösse) wurde auf `Assert.Single` geändert. Zu prüfen war, ob die Tests die richtigen Regeln festschreiben: "am Tag der Frist noch nicht überfällig" und "Fachname unabhängig von Gross-/Kleinschreibung eindeutig". Beide Regeln galten schon im ersten K0-Stand. | Damit eine Regel mit Datum testbar ist, darf sie nicht selbst die Systemuhr abfragen; der Stichtag wird übergeben. |
 
 Fragen aus Kapitel 7 - bitte aus eigener Erfahrung beantworten:
 

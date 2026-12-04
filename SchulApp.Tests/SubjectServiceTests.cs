@@ -14,7 +14,7 @@ public class SubjectServiceTests
     public void Add_EmptyName_ThrowsValidationException()
     {
         // Arrange
-        var service = new SubjectService(new SubjectRepository());
+        var service = new SubjectService(new SubjectRepository(), new DocumentRepository());
 
         // Act + Assert
         var exception = Assert.Throws<ValidationException>(() => service.Add("   ", "T. Muster"));
@@ -25,7 +25,7 @@ public class SubjectServiceTests
     public void Add_NameTooLong_ThrowsValidationException()
     {
         // Arrange
-        var service = new SubjectService(new SubjectRepository());
+        var service = new SubjectService(new SubjectRepository(), new DocumentRepository());
         string tooLongName = new('A', SubjectService.MaxNameLength + 1);
 
         // Act + Assert

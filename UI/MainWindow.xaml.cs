@@ -19,17 +19,15 @@ public partial class MainWindow : Window
     private readonly StartupService _startupService;
     private readonly SubjectService _subjectService;
     private readonly DocumentService _documentService;
-    private readonly StatisticsService _statisticsService;
 
     public MainWindow(StartupService startupService, SubjectService subjectService,
-        DocumentService documentService, StatisticsService statisticsService)
+        DocumentService documentService)
     {
         InitializeComponent();
 
         _startupService = startupService;
         _subjectService = subjectService;
         _documentService = documentService;
-        _statisticsService = statisticsService;
     }
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
@@ -432,18 +430,6 @@ public partial class MainWindow : Window
         {
             ShowError("Der Status konnte nicht geändert werden.", ex);
         }
-    }
-
-    /// <summary>Opens the overview of all documents with search, filter and sorting.</summary>
-    private void BtnAllDocuments_Click(object sender, RoutedEventArgs e)
-    {
-        new AllDocumentsWindow(_documentService) { Owner = this }.ShowDialog();
-    }
-
-    /// <summary>Opens the submission statistics (StatisticsService) as a dialog.</summary>
-    private void BtnStatistics_Click(object sender, RoutedEventArgs e)
-    {
-        new StatisticsWindow(_statisticsService) { Owner = this }.ShowDialog();
     }
 
     private void ShowStatus(string text)

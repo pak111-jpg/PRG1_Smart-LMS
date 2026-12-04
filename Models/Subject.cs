@@ -16,7 +16,7 @@ public class Subject
     public string Teacher { get; set; } = string.Empty;
     public string CreatedAt { get; set; } = string.Empty;
 
-    /// <summary>Navigation property of the 1:N relationship. Only filled by GetAllWithDocuments.</summary>
+    /// <summary>Navigation property of the 1:N relationship. Only filled where the service assigns the documents (subject list).</summary>
     public ICollection<Document> Documents { get; set; } = new List<Document>();
 
     /// <summary>

@@ -18,7 +18,7 @@ public class DocumentServiceTests
     public void Add_EmptyTitle_ThrowsValidationException()
     {
         // Arrange
-        var service = new DocumentService(new DocumentRepository());
+        var service = new DocumentService(new DocumentRepository(), new SubjectRepository());
 
         // Act + Assert
         var exception = Assert.Throws<ValidationException>(
@@ -30,7 +30,7 @@ public class DocumentServiceTests
     public void Add_TitleTooLong_ThrowsValidationException()
     {
         // Arrange
-        var service = new DocumentService(new DocumentRepository());
+        var service = new DocumentService(new DocumentRepository(), new SubjectRepository());
         string tooLongTitle = new('x', DocumentService.MaxTitleLength + 1);
 
         // Act + Assert
@@ -41,7 +41,7 @@ public class DocumentServiceTests
     public void Add_UnknownType_ThrowsValidationException()
     {
         // Arrange
-        var service = new DocumentService(new DocumentRepository());
+        var service = new DocumentService(new DocumentRepository(), new SubjectRepository());
 
         // Act + Assert
         Assert.Throws<ValidationException>(() => service.Add("Serie 1", "Kochrezept", null, null, SubjectId));
@@ -54,7 +54,7 @@ public class DocumentServiceTests
     public void Add_RemovedType_ThrowsValidationException(string removedType)
     {
         // Arrange
-        var service = new DocumentService(new DocumentRepository());
+        var service = new DocumentService(new DocumentRepository(), new SubjectRepository());
 
         // Act + Assert
         Assert.Throws<ValidationException>(() => service.Add("Serie 1", removedType, null, null, SubjectId));
@@ -66,7 +66,7 @@ public class DocumentServiceTests
     public void Add_DueDateOutsidePlausibleRange_ThrowsValidationException(int year, int month, int day)
     {
         // Arrange
-        var service = new DocumentService(new DocumentRepository());
+        var service = new DocumentService(new DocumentRepository(), new SubjectRepository());
 
         // Act + Assert
         Assert.Throws<ValidationException>(
@@ -77,7 +77,7 @@ public class DocumentServiceTests
     public void GetDocumentTypes_ReturnsOnlyAssignmentAndExam()
     {
         // Arrange
-        var service = new DocumentService(new DocumentRepository());
+        var service = new DocumentService(new DocumentRepository(), new SubjectRepository());
 
         // Act
         var types = service.GetDocumentTypes();
@@ -90,7 +90,7 @@ public class DocumentServiceTests
     public void CountOpen_MixedList_CountsOnlyDocumentsNotSubmitted()
     {
         // Arrange
-        var service = new DocumentService(new DocumentRepository());
+        var service = new DocumentService(new DocumentRepository(), new SubjectRepository());
         var documents = new List<DocumentDto>
         {
             new() { Title = "Offen 1", IsSubmitted = false },
@@ -109,7 +109,7 @@ public class DocumentServiceTests
     public void CountOverdue_MixedList_CountsOnlyOverdueDocuments()
     {
         // Arrange
-        var service = new DocumentService(new DocumentRepository());
+        var service = new DocumentService(new DocumentRepository(), new SubjectRepository());
         var documents = new List<DocumentDto>
         {
             new() { Title = "Überfällig", IsOverdue = true },

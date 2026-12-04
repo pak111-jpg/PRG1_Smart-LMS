@@ -7,7 +7,7 @@ namespace SchulApp.DataAccess;
 /// Repository for the Subject table. Every method creates its own short-lived
 /// context and disposes it with using.
 /// </summary>
-public class SubjectRepository : ISubjectRepository
+public class SubjectRepository : IRepository<Subject>
 {
     /// <summary>
     /// All subjects, alphabetically. AsNoTracking: the context is disposed right
@@ -26,44 +26,6 @@ public class SubjectRepository : ISubjectRepository
     {
         using var context = new AppDbContext();
         return context.Subjects.Find(id);
-    }
-
-    /// <summary>
-    /// All subjects alphabetically including their documents. Two queries: one for
-    /// the subjects, one for all documents; the documents are then assigned to their
-    /// subject through SubjectId.
-    /// </summary>
-    public List<Subject> GetAllWithDocuments()
-    {
-        using var context = new AppDbContext();
-
-        List<Subject> subjects = context.Subjects
-            .AsNoTracking()
-            .OrderBy(subject => subject.Name)
-            .ToList();
-        List<Document> documents = context.Documents.AsNoTracking().ToList();
-
-        foreach (Subject subject in subjects)
-        {
-            subject.Documents = documents
-                .Where(document => document.SubjectId == subject.Id)
-                .ToList();
-        }
-
-        return subjects;
-    }
-
-    /// <summary>
-    /// Names are stored in upper case (see <see cref="Subject.NormalizeName"/>), so
-    /// the check is a plain equality comparison that the database answers itself.
-    /// </summary>
-    public bool NameExists(string name, int exceptId = 0)
-    {
-        string normalizedName = Subject.NormalizeName(name);
-
-        using var context = new AppDbContext();
-        return context.Subjects
-            .Any(subject => subject.Id != exceptId && subject.Name == normalizedName);
     }
 
     public void Add(Subject entity)

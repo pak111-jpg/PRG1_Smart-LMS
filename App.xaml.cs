@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Threading;
 using SchulApp.DataAccess;
+using SchulApp.Models;
 using SchulApp.Services;
 using SchulApp.UI;
 
@@ -22,14 +23,13 @@ public partial class App : Application
         // message instead of ending the app without a word.
         DispatcherUnhandledException += App_DispatcherUnhandledException;
 
-        ISubjectRepository subjectRepository = new SubjectRepository();
-        IDocumentRepository documentRepository = new DocumentRepository();
+        IRepository<Subject> subjectRepository = new SubjectRepository();
+        IRepository<Document> documentRepository = new DocumentRepository();
 
         var mainWindow = new MainWindow(
             new StartupService(subjectRepository, documentRepository),
-            new SubjectService(subjectRepository),
-            new DocumentService(documentRepository),
-            new StatisticsService(subjectRepository, documentRepository));
+            new SubjectService(subjectRepository, documentRepository),
+            new DocumentService(documentRepository, subjectRepository));
 
         mainWindow.Show();
     }

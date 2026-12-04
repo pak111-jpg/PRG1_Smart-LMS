@@ -17,8 +17,6 @@ flowchart TD
 
     subgraph UI["UI (Ordner UI/, Code-Behind) - kennt nur Services und DTOs"]
         MW["MainWindow"]
-        SW["StatisticsWindow"]
-        ADW["AllDocumentsWindow"]
         ESW["EditSubjectWindow"]
         EDW["EditDocumentWindow"]
     end
@@ -27,17 +25,16 @@ flowchart TD
         STS["StartupService"]
         SUS["SubjectService"]
         DS["DocumentService"]
-        STA["StatisticsService"]
     end
 
-    subgraph Kontrakt["Interfaces"]
-        ISR["ISubjectRepository : IRepository&lt;Subject&gt;"]
-        IDR["IDocumentRepository : IRepository&lt;Document&gt;"]
+    subgraph Kontrakt["Interface IRepository&lt;T&gt;"]
+        ISR["IRepository&lt;Subject&gt;"]
+        IDR["IRepository&lt;Document&gt;"]
     end
 
     subgraph DA["DataAccess"]
-        SR["SubjectRepository : Repository&lt;Subject&gt;"]
-        DR["DocumentRepository : Repository&lt;Document&gt;"]
+        SR["SubjectRepository"]
+        DR["DocumentRepository"]
         DBI["DbInitializer"]
         CTX["AppDbContext"]
     end
@@ -45,27 +42,21 @@ flowchart TD
     DB[("SQLite: schulapp.db")]
 
     APP --> MW
-    MW --> DI
-    MW --> SW
-    MW --> ADW
     MW --> STS
     MW --> SUS
     MW --> DS
-    SW --> STA
-    ADW --> DS
     MW --> ESW
     MW --> EDW
     ESW --> SUS
     EDW --> DS
-    EDW --> DI
 
     STS --> DBI
     STS --> ISR
     STS --> IDR
     SUS --> ISR
+    SUS --> IDR
     DS --> IDR
-    STA --> ISR
-    STA --> IDR
+    DS --> ISR
 
     SR -.implementiert.-> ISR
     DR -.implementiert.-> IDR
@@ -84,17 +75,18 @@ die Repository-Interfaces.
 
 `DataAccess/IRepository.cs` definiert `GetAll`, `GetById`, `Add`, `Update`, `Delete`.
 
-**Passen die fünf Methoden für alle Entitäten?** Als Grundlage ja, aber sie reichen
-nicht. Deshalb gibt es pro Entität ein abgeleitetes Interface mit den Zusätzen:
+**Passen die fünf Methoden für alle Entitäten?** Ja. Beide Repositories setzen genau
+dieses Interface um (`SubjectRepository : IRepository<Subject>`,
+`DocumentRepository : IRepository<Document>`). Was die App darüber hinaus braucht, macht
+der Service mit diesen fünf Methoden:
 
-| Interface             | Zusätzliche Methoden                                  | Wozu                                               |
-|-----------------------|-------------------------------------------------------|----------------------------------------------------|
-| `ISubjectRepository`  | `GetAllWithDocuments()`                               | Fächerliste und Auswertung brauchen die Dokumente dazu |
-|                       | `NameExists(name, exceptId)`                          | Regel "Fachname ist eindeutig"                     |
-| `IDocumentRepository` | `GetBySubject(subjectId)`                             | Dokumente des gewählten Fachs                      |
-|                       | `GetOpenDueDates()`                                   | Fristenübersicht                                   |
-|                       | `Search(searchText, filter, sortOrder)`               | Fenster "Alle Dokumente"                           |
-|                       | `SetSubmitted(id, isSubmitted)`                       | Kernprozess, ändert genau eine Spalte              |
+| Bedarf                              | Im Service gelöst mit                                                       |
+|-------------------------------------|-----------------------------------------------------------------------------|
+| Zähler in der Fächerliste           | `SubjectService.GetAll`: beide `GetAll()`, Dokumente über `SubjectId` zuordnen |
+| Regel "Fachname ist eindeutig"      | `SubjectService.NameExists`: `GetAll()` und Vergleich                       |
+| Dokumente des gewählten Fachs       | `DocumentService.GetBySubject`: `GetAll()`, dann `Where` und `OrderBy`      |
+| Fristenübersicht mit Fachname       | `DocumentService.GetOpenDueDates`: `GetAll()` beider Repositories           |
+| Kernprozess "abgeben"               | `DocumentService.SetSubmitted`: `GetById`, Eigenschaft setzen, `Update`     |
 
 `Add` gibt nichts mehr zurück (vorher die neue Id): EF Core trägt die Id in die
 übergebene Entität ein, der Service liest sie von dort.
@@ -104,7 +96,7 @@ nicht. Deshalb gibt es pro Entität ein abgeleitetes Interface mit den Zusätzen
 - Die Klassen `FachDataAccess` und `DokumentDataAccess` aus K1/K2 wurden zu
   Repository-Klassen (heute `SubjectRepository` und `DocumentRepository`), umbenannt mit
   `git mv`; der Ordner `DataAccess/` bleibt.
-- Alle vier Services bekommen ihre Repositories über den Konstruktor als Interface-Typ.
+- Alle drei Services bekommen ihre Repositories über den Konstruktor als Interface-Typ.
 - Erzeugt werden die konkreten Klassen an genau einer Stelle: `App.xaml.cs`
   (`OnStartup`). Dort entstehen auch die Services; das Hauptfenster bekommt sie über
   seinen Konstruktor und reicht sie an die Unterfenster weiter. `StartupUri` in
@@ -114,9 +106,8 @@ nicht. Deshalb gibt es pro Entität ein abgeleitetes Interface mit den Zusätzen
 
 | Entity / Daten       | DTO                    | Braucht es ein DTO?                                                              |
 |----------------------|------------------------|----------------------------------------------------------------------------------|
-| `Document`           | `DocumentDto`          | Ja: Die Fristenliste und "Alle Dokumente" zeigen den Fachnamen, der nur über die Navigation Property erreichbar ist. Dazu kommen fertige Anzeigetexte. |
-| `Subject`            | `SubjectDto`           | Ja (Challenge): enthält zwei aus den Dokumenten berechnete Kennzahlen.           |
-| Auswertung           | `SubjectStatisticsDto` | War schon ein reines Datenobjekt im Ordner `Models/`, jetzt bei den DTOs.        |
+| `Document`           | `DocumentDto`          | Ja: Die Fristenliste zeigt den Fachnamen, der nur über die Navigation Property erreichbar ist. Dazu kommen fertige Anzeigetexte. |
+| `Subject`            | `SubjectDto`           | Ja: Die Fächerliste zeigt zwei Zähler, die aus den Dokumenten berechnet werden; die Navigation Property `Documents` bleibt in der Service-Schicht. |
 | `Document` (Bearbeiten) | `DocumentEditDto` | Ja: Der Bearbeiten-Dialog braucht Rohwerte (ganzer Dateipfad, Frist als Datum) statt Anzeigetexte. Dasselbe DTO bringt die Änderungen zurück in den Service. |
 
 Das Mapping geschieht manuell mit `ToDto` und `Select`, ohne AutoMapper. In K3 stand es
@@ -127,50 +118,8 @@ enthalten nur noch Tabellenspalten, Navigation Properties und fachliche Regeln
 berechnet und stehen als einfache Eigenschaften im DTO. Die XAML-Bindings zeigen auf
 diese DTO-Eigenschaften.
 
-Die UI (`MainWindow`, `StatisticsWindow`, `AllDocumentsWindow` und
-`EditSubjectWindow`, `EditDocumentWindow`) verwendet nur noch DTOs. `SchulApp.Models` braucht einzig `AllDocumentsWindow` noch - für die Enums
-`DocumentFilter` und `DocumentSortOrder`.
-
-## Wer ruft wen?
-
-| Serviceklasse     | Service-Methode                                    | Aufruf in Repository (über Interface)                          |
-|-------------------|----------------------------------------------------|----------------------------------------------------------------|
-| StartupService    | Initialize()                                       | DbInitializer.Initialize() (direkt, ohne Interface), ISubjectRepository.GetAll(), ISubjectRepository.Add(subject), IDocumentRepository.Add(document) |
-| SubjectService    | GetAll()                                           | ISubjectRepository.GetAllWithDocuments()                       |
-| SubjectService    | Add(name, teacher)                                 | ISubjectRepository.NameExists(name), ISubjectRepository.Add(subject) |
-| SubjectService    | Update(subjectId, name, teacher)        | ISubjectRepository.GetById(subjectId), ISubjectRepository.NameExists(name, subjectId), ISubjectRepository.Update(subject) |
-| SubjectService    | Delete(subjectId)                                  | ISubjectRepository.Delete(subjectId)                           |
-| DocumentService   | GetBySubject(subjectId)                            | IDocumentRepository.GetBySubject(subjectId)                    |
-| DocumentService   | GetOpenDueDates()                                  | IDocumentRepository.GetOpenDueDates()                          |
-| DocumentService   | Search(searchText, filter, sortOrder)              | IDocumentRepository.Search(searchText, filter, sortOrder)      |
-| DocumentService   | Add(title, type, filePath, dueDate, subjectId)     | IDocumentRepository.Add(document)                              |
-| DocumentService   | GetForEdit(documentId)                  | IDocumentRepository.GetById(documentId)                        |
-| DocumentService   | Update(changes)                         | IDocumentRepository.GetById(id), IDocumentRepository.Update(document) |
-| DocumentService   | Delete(documentId)                                 | IDocumentRepository.Delete(documentId)                         |
-| DocumentService   | ToggleSubmission(document)                         | IDocumentRepository.SetSubmitted(id, isNowSubmitted)           |
-| DocumentService   | MarkAsSubmitted(documentId)                        | IDocumentRepository.SetSubmitted(id, true)                     |
-| DocumentService   | CountOpen(documents), CountOverdue(documents)      | - (rechnen auf der bereits geladenen DTO-Liste)                |
-| DocumentService   | GetDocumentTypes()                                 | - (liefert die Konstanten aus `DocumentTypes`)                 |
-| StatisticsService | GetStatisticsPerSubject()                          | ISubjectRepository.GetAllWithDocuments()                       |
-| StatisticsService | GetOverallStatistics()                             | IDocumentRepository.GetAll()                                   |
-
-## B4 - Kontrolle
-
-- Suche nach `new SubjectRepository` / `new DocumentRepository`: nur in `App.xaml.cs`.
-- In `Services/` kommen nur die Typen `ISubjectRepository` und `IDocumentRepository` vor,
-  nie die konkreten Klassen.
-- Kein Fenster hat ein `using SchulApp.DataAccess`.
-
-## Challenge: Zweites DTO mit komplexerem Mapping
-
-`SubjectDto` wird in `SubjectMapper.ToDto` aus einem `Subject` samt seiner Navigation
-Property `Documents` gebildet. Das Mapping enthält zwei Berechnungen:
-
-- `DocumentCount` = Anzahl Dokumente des Fachs,
-- `OpenCount` = Anzahl Dokumente mit `IsSubmitted == false`.
-
-Sichtbar in der Fächerliste: "M. Keller · 3 Dokumente · 2 offen". Der Zusatz "offen"
-kam in K3 dazu und erscheint nur, wenn etwas offen ist.
+Die UI (`MainWindow`, `EditSubjectWindow`, `EditDocumentWindow`) verwendet nur noch
+DTOs; kein Fenster hat ein `using SchulApp.Models`.
 
 Bewusst **nicht** im DTO:
 
@@ -182,9 +131,32 @@ Bewusst **nicht** im DTO:
 | `Document.FilePath`  | Angezeigt wird nur der Dateiname (`FileDisplay`).                           |
 | `Document.DueDate`   | Rohtext im Speicherformat; die UI bekommt `DueDateDisplay` und `RemainingText`. |
 
-Abwägung gegenüber K2: Vorher zählte die Datenbank die Dokumente pro Fach (mit
-`Select` und `Count` in der Abfrage), jetzt lädt `GetAllWithDocuments` die Dokumente mit und das Mapping zählt sie. Das ist bei
-den Datenmengen dieser App unproblematisch (zwei Abfragen).
+## Wer ruft wen?
+
+| Serviceklasse     | Service-Methode                                    | Aufruf in Repository (über Interface)                          |
+|-------------------|----------------------------------------------------|----------------------------------------------------------------|
+| StartupService    | Initialize()                                       | DbInitializer.Initialize() (direkt, ohne Interface), IRepository<Subject>.GetAll(), IRepository<Subject>.Add(subject), IRepository<Document>.Add(document) |
+| SubjectService    | GetAll()                                           | IRepository<Subject>.GetAll(), IRepository<Document>.GetAll()  |
+| SubjectService    | Add(name, teacher)                                 | IRepository<Subject>.GetAll() (Name schon vergeben?), IRepository<Subject>.Add(subject) |
+| SubjectService    | Update(subjectId, name, teacher)                   | IRepository<Subject>.GetById(subjectId), IRepository<Subject>.GetAll() (Name schon vergeben?), IRepository<Subject>.Update(subject) |
+| SubjectService    | Delete(subjectId)                                  | IRepository<Subject>.Delete(subjectId)                         |
+| DocumentService   | GetBySubject(subjectId)                            | IRepository<Document>.GetAll()                                 |
+| DocumentService   | GetOpenDueDates()                                  | IRepository<Document>.GetAll(), IRepository<Subject>.GetAll()  |
+| DocumentService   | Add(title, type, filePath, dueDate, subjectId)     | IRepository<Document>.Add(document)                            |
+| DocumentService   | GetForEdit(documentId)                             | IRepository<Document>.GetById(documentId)                      |
+| DocumentService   | Update(changes)                                    | IRepository<Document>.GetById(id), IRepository<Document>.Update(document) |
+| DocumentService   | Delete(documentId)                                 | IRepository<Document>.Delete(documentId)                       |
+| DocumentService   | ToggleSubmission(document)                         | IRepository<Document>.GetById(id), IRepository<Document>.Update(document) |
+| DocumentService   | MarkAsSubmitted(documentId)                        | IRepository<Document>.GetById(id), IRepository<Document>.Update(document) |
+| DocumentService   | CountOpen(documents), CountOverdue(documents)      | - (rechnen auf der bereits geladenen DTO-Liste)                |
+| DocumentService   | GetDocumentTypes()                                 | - (liefert die Konstanten aus `DocumentTypes`)                 |
+
+## B4 - Kontrolle
+
+- Suche nach `new SubjectRepository` / `new DocumentRepository`: nur in `App.xaml.cs`.
+- In `Services/` kommen nur die Typen `IRepository<Subject>` und `IRepository<Document>`
+  vor, nie die konkreten Klassen.
+- Kein Fenster hat ein `using SchulApp.DataAccess`.
 
 ## Reflexion & KI-Protokoll (K3)
 
@@ -192,13 +164,13 @@ Fortsetzung des Protokolls aus K0-K2.
 
 | Nr | Thema | Prompt (Kernfrage) | Was die KI geliefert hat | Gut / korrigiert | Gelernt |
 |----|-------|--------------------|--------------------------|------------------|---------|
-| K3-1 | Interfaces und Repository (B1, B2) | "Weiter mit K3" - K3-Unterlagen als Vorgabe, bestehender Code als Kontext. | `IRepository<T>`, abgeleitete Interfaces pro Entität, Umbenennung der DataAccess-Klassen, Konstruktor-Injection in allen Services, Verdrahtung in `App.xaml.cs`. | Gut: Die konkreten Repository-Klassen werden an genau einer Stelle erzeugt (`App.xaml.cs`). Nachteil: Die Commits für Interfaces, Services und UI kompilieren nicht einzeln, erst zusammen - darauf hat die KI hingewiesen. | Konstruktor-Injection braucht kein Framework: Es reicht, die Objekte beim Start von Hand zu erzeugen und zu übergeben. |
-| K3-2 | DTOs und Mapping (B3) | Teil von K3-1. | Drei DTOs (heute `DocumentDto`, `SubjectDto`, `SubjectStatisticsDto`); manuelles Mapping in den Services; Anzeige-Eigenschaften aus den Entities entfernt; Fenster auf DTOs umgestellt. | Gut: Die DTOs verwenden dieselben Eigenschaftsnamen wie vorher die Entities, die XAML-Bindings mussten deshalb nicht geändert werden. Korrigiert in K4: Das Mapping stand zuerst in den Serviceklassen und wurde wegen Single Responsibility in eigene Mapper-Klassen verschoben. | Ein DTO lohnt sich, sobald die UI etwas anderes braucht als die Tabelle hergibt - hier den Fachnamen und fertige Texte. |
-| K3-3 | Zweites DTO (Challenge) | Teil von K3-1. | DTO für Fächer mit berechneten Kennzahlen. | Gut: Die UI bekommt nur die zwei Zahlen, die Dokumente selbst bleiben in der Service-Schicht. Nebenwirkung des Umbaus: `Add` gibt keine Id mehr zurück, der Service liest sie aus der Entität. | Ein DTO kann berechnete Werte tragen; so verlässt keine Entity die Service-Schicht. |
+| K3-1 | Interfaces und Repository (B1, B2) | "Weiter mit K3" - K3-Unterlagen als Vorgabe, bestehender Code als Kontext. | `IRepository<T>`, Umbenennung der DataAccess-Klassen, Konstruktor-Injection in allen Services, Verdrahtung in `App.xaml.cs`. | Gut: Die konkreten Repository-Klassen werden an genau einer Stelle erzeugt (`App.xaml.cs`). Nachteil: Die Commits für Interfaces, Services und UI kompilieren nicht einzeln, erst zusammen - darauf hat die KI hingewiesen. | Konstruktor-Injection braucht kein Framework: Es reicht, die Objekte beim Start von Hand zu erzeugen und zu übergeben. |
+| K3-2 | DTOs und Mapping (B3) | Teil von K3-1. | DTOs (heute `DocumentDto` und `SubjectDto`); manuelles Mapping in den Services; Anzeige-Eigenschaften aus den Entities entfernt; Fenster auf DTOs umgestellt. | Gut: Die DTOs verwenden dieselben Eigenschaftsnamen wie vorher die Entities, die XAML-Bindings mussten deshalb nicht geändert werden. Korrigiert in K4: Das Mapping stand zuerst in den Serviceklassen und wurde wegen Single Responsibility in eigene Mapper-Klassen verschoben. | Ein DTO lohnt sich, sobald die UI etwas anderes braucht als die Tabelle hergibt - hier den Fachnamen und fertige Texte. |
+| K3-3 | DTO für Fächer (B3) | Teil von K3-1. | DTO für Fächer mit berechneten Kennzahlen. | Gut: Die UI bekommt nur die zwei Zahlen, die Dokumente selbst bleiben in der Service-Schicht. Nebenwirkung des Umbaus: `Add` gibt keine Id mehr zurück, der Service liest sie aus der Entität. | Ein DTO kann berechnete Werte tragen; so verlässt keine Entity die Service-Schicht. |
 
 Fragen aus Kapitel 7 - bitte aus eigener Erfahrung beantworten:
 
 - **Welche Prompts habt ihr verwendet, um Interfaces und Repository-Pattern einzuführen?** Ein einziger: "Weiter mit K3", mit den K3-Unterlagen als PDF und dem bestehenden Code als Kontext. Die drei Einstiegs-Prompts aus den Unterlagen haben wir nicht einzeln verwendet.
 - **Was hat die KI beim Mapping Entity/DTO gut gemacht - wo musstet ihr korrigieren?** Gut: Das Mapping ist von Hand geschrieben, und zu jedem DTO steht begründet, welche Felder fehlen. Korrigiert wurde der Ort: In K3 lag das Mapping in den Services, seit K4 in `DocumentMapper` und `SubjectMapper`.
 - **Wo wollte die KI zu schnell AutoMapper oder ähnliche Bibliotheken einführen - und wie habt ihr sie zurückgeholt?** Das ist nicht vorgekommen. Die KI hat kein AutoMapper vorgeschlagen; die Unterlagen mit dem Verbot lagen ihr als Vorgabe vor.
-- **Bei welcher Entity hat sich ein DTO klar gelohnt - bei welcher nicht? Warum?** Klar gelohnt hat es sich bei `Document`: Fristenliste und Gesamtübersicht brauchen den Fachnamen, und sechs Anzeigetexte fallen aus der Entity weg. Bei `Subject` ist der Nutzen kleiner - das DTO trägt im Wesentlichen zwei Zähler und die Initialen. Ohne es hätte die UI aber weiter eine Entity bekommen, und die Regel "keine Entity verlässt die Service-Schicht" wäre nicht durchgehend gewesen.
+- **Bei welcher Entity hat sich ein DTO klar gelohnt - bei welcher nicht? Warum?** Klar gelohnt hat es sich bei `Document`: Die Fristenliste braucht den Fachnamen, und sechs Anzeigetexte fallen aus der Entity weg. Bei `Subject` ist der Nutzen kleiner - das DTO trägt im Wesentlichen zwei Zähler und die Initialen. Ohne es hätte die UI aber weiter eine Entity bekommen, und die Regel "keine Entity verlässt die Service-Schicht" wäre nicht durchgehend gewesen.

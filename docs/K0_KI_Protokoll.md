@@ -85,8 +85,7 @@ werden musste, was wir gelernt haben.
 Gut war die KI dort, wo sie bestehenden Code als Ausgangspunkt hatte: Sie hat zuerst
 abgeglichen, was erfüllt ist, und die Vorgaben der Unterlagen eingehalten (kein MVVM,
 kein ORM in K0). Korrigieren mussten wir vor allem den Ablauf, nicht den Code: Der Branch
-fehlte zu Beginn. Einmal hat die KI einen eigenen Fehler im Test gefunden (Suche mit
-Umlauten in K2). Für die ursprüngliche K0-Entwicklung im August können wir die
+fehlte zu Beginn. Für die ursprüngliche K0-Entwicklung im August können wir die
 Korrekturen nicht mehr belegen, weil wir damals kein Protokoll geführt haben.
 
 Nicht gut war die KI beim Umfang: Sie baut eher zu viel als zu wenig. Wenn man ihr blind

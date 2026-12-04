@@ -12,7 +12,7 @@ Entscheid, verworfener Alternative und Folgen. Ergänzt die Schichtenbeschreibun
 | A1 | Drei Schichten als Ordner in einem Projekt | Schichtenarchitektur |
 | A2 | Code-Behind statt MVVM, Listen nach jeder Aktion neu laden | UI |
 | A3 | Dependency Injection von Hand in `App.xaml.cs` | alle Schichten |
-| A4 | `IRepository<T>` und Interfaces pro Entität | DataAccess |
+| A4 | Ein Interface `IRepository<T>` für beide Repositories | DataAccess |
 | A5 | DTOs mit Mapping von Hand, keine Entity in der UI | Service / UI |
 | A6 | Ein kurzlebiger `DbContext` pro Methode | DataAccess |
 | A7 | Lesen ohne Tracking, kein Lazy Loading | DataAccess |
@@ -51,7 +51,7 @@ Entscheid, verworfener Alternative und Folgen. Ergänzt die Schichtenbeschreibun
 - **Entscheid:** `App.xaml.cs` ist die einzige Stelle, die alle Schichten kennt (Composition
   Root). Dort entstehen Repositories und Services; sie werden
   über Konstruktoren als Interfaces weitergegeben.
-- **Alternative:** Ein DI-Container (`Microsoft.Extensions.DependencyInjection`). Bei vier
+- **Alternative:** Ein DI-Container (`Microsoft.Extensions.DependencyInjection`). Bei drei
   Services und zwei Repositories wäre das mehr Aufwand als Nutzen.
 - **Folgen:** Alle Abhängigkeiten sind an einer Stelle lesbar. Weil die Services nur das
   Interface kennen, liesse sich in Tests eine andere Implementierung einsetzen, ohne dass
@@ -59,16 +59,20 @@ Entscheid, verworfener Alternative und Folgen. Ergänzt die Schichtenbeschreibun
 
 ## A4 - Repository-Interfaces
 
-- **Ausgangslage:** Beide Entitäten brauchen dieselben fünf Standardmethoden, aber auch
-  eigene Abfragen.
-- **Entscheid:** `IRepository<T>` mit den Standardmethoden, darauf aufbauend
-  `ISubjectRepository` und `IDocumentRepository` mit den Zusätzen. `SubjectRepository`
-  und `DocumentRepository` setzen ihr Interface je selbst um.
-- **Alternative:** Eine generische Basisklasse `Repository<T>`, die die Standardmethoden
-  einmal umsetzt - weniger doppelter Code, dafür Vererbung, die man beim Lesen jeder
-  Klasse mitdenken muss.
-- **Folgen:** Jede Repository-Klasse ist für sich lesbar, ohne Vererbung. Der Preis:
-  Speichern, Ändern und Löschen stehen in beiden Klassen.
+- **Ausgangslage:** Beide Entitäten brauchen dieselben fünf Standardmethoden (`GetAll`,
+  `GetById`, `Add`, `Update`, `Delete`).
+- **Entscheid:** Es gibt genau ein Interface, `IRepository<T>`. `SubjectRepository`
+  setzt `IRepository<Subject>` um, `DocumentRepository` setzt `IRepository<Document>` um -
+  so wie im Beispiel der K3-Unterlagen. Was über die fünf Methoden hinausgeht (Dokumente
+  eines Fachs, offene Fristen, "Name schon vergeben", Abgabe umschalten), macht der
+  Service mit `GetAll`, `GetById` und `Update`.
+- **Alternativen:** Pro Entität ein eigenes Interface mit zusätzlichen Methoden (z. B.
+  `GetOpenDueDates`), damit die Datenbank filtert und sortiert. Oder eine generische
+  Basisklasse `Repository<T>`, die die Standardmethoden einmal umsetzt.
+- **Folgen:** Die Repositories sind klein und gleich aufgebaut. Der Preis: Der Service
+  lädt alle Zeilen einer Tabelle und filtert im Arbeitsspeicher. Bei den Datenmengen
+  dieser App ist das nicht spürbar; bei sehr vielen Dokumenten müsste die Abfrage in die
+  Datenbank.
 
 ## A5 - DTOs mit Mapping von Hand
 
@@ -100,18 +104,18 @@ Entscheid, verworfener Alternative und Folgen. Ergänzt die Schichtenbeschreibun
 
 ## A7 - Lesen ohne Tracking, kein Lazy Loading
 
-- **Ausgangslage:** Fristenliste, Fächerliste und "Alle Dokumente" zeigen Daten aus beiden
+- **Ausgangslage:** Fristenliste und Fächerliste zeigen Daten aus beiden
   Tabellen (Fachname beim Dokument, Zähler beim Fach).
 - **Entscheid:** Lesende Abfragen verwenden `AsNoTracking()`, weil der Context direkt danach
-  verworfen wird. Wo beide Tabellen gebraucht werden, lädt das Repository sie mit je einer
-  Abfrage und ordnet sie über `SubjectId` zu (`DocumentRepository.AssignSubjects`,
-  `SubjectRepository.GetAllWithDocuments`). Lazy Loading ist nicht eingeschaltet (kein
+  verworfen wird. Wo beide Tabellen gebraucht werden, lädt der Service sie über die zwei
+  Repositories und ordnet sie über `SubjectId` zu (`SubjectService.GetAll`,
+  `DocumentService.GetOpenDueDates`). Lazy Loading ist nicht eingeschaltet (kein
   Proxies-Paket).
 - **Alternativen:** `Include()` lädt beides in einer Abfrage mit JOIN. Lazy
   Loading wäre bequem, aber jede Navigation in einer Schleife würde eine eigene Abfrage
   auslösen.
-- **Folgen:** Zwei Abfragen statt einer, unabhängig von der Anzahl Zeilen. Wo das
-  Repository nicht zuordnet (`GetBySubject`), bleibt `Document.Subject` leer.
+- **Folgen:** Zwei Abfragen statt einer, unabhängig von der Anzahl Zeilen. Wo der
+  Service nicht zuordnet (`GetBySubject`), bleibt `Document.Subject` leer.
 
 ## A8 - Regelverletzungen und technische Fehler getrennt
 
@@ -135,7 +139,7 @@ Entscheid, verworfener Alternative und Folgen. Ergänzt die Schichtenbeschreibun
 - **Ausgangslage:** Seit K0 speichert die Spalte die Frist als Text. SQLite hat keinen
   eigenen Datumstyp.
 - **Entscheid:** Beibehalten. Das Format `yyyy-MM-dd` sortiert als Text gleich wie als
-  Datum. Darum funktionieren Sortierung und der Filter "überfällig" direkt in SQLite. Die
+  Datum. Darum funktioniert die Sortierung nach Frist direkt in SQLite. Die
   Entity bietet `DueDateAsDate`, Services und DTOs arbeiten mit `DateTime`.
 - **Alternative:** Die Eigenschaft auf `DateTime?` umstellen. Das ginge nur mit einer neuen
   Migration, die bestehende Daten umwandelt, und brächte für die App keinen sichtbaren
@@ -152,8 +156,8 @@ Entscheid, verworfener Alternative und Folgen. Ergänzt die Schichtenbeschreibun
 - **Entscheid:** Es gibt genau eine Schreibweise. `Subject.NormalizeName` entfernt
   Leerzeichen am Rand und wandelt in Grossbuchstaben um (`ToUpperInvariant`). Der Service
   prüft und speichert den Namen so, das Repository wendet dieselbe Methode vor jedem
-  Speichern an. `NameExists` ist ein einfacher Gleichheitsvergleich, den die Datenbank
-  ausführt, und ein eindeutiger Index auf `Subject.Name` garantiert die Regel zusätzlich.
+  Speichern an. `SubjectService.NameExists` ist ein einfacher Gleichheitsvergleich, und
+  ein eindeutiger Index auf `Subject.Name` garantiert die Regel zusätzlich.
 - **Alternativen:** Den Namen wie eingegeben speichern und beim Vergleich alle Namen laden
   und im Speicher ohne Rücksicht auf die Schreibweise vergleichen - dann stehen
   verschiedene Schreibweisen in der Datenbank, und sie kann die Regel nicht selbst

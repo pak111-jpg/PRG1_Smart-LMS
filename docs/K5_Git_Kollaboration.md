@@ -172,41 +172,6 @@ beide dieselbe Zeile ändern.
   Variante A übernommen. Man muss sich also aktiv für eine Seite entscheiden; der Editor
   wählt nichts von selbst.
 
-## Challenge: Versionen taggen
-
-Gesetzt und gepusht: sechs annotierte Tags auf den Merge-Commits von `main`.
-
-| Tag | Commit | Stand |
-|-----|--------|-------|
-| `v1.0-k0` | `37716b2` | K0 mit WPF-Vertiefung und KI-Protokoll |
-| `v1.0-k1` | `5578c06` | Schichtenarchitektur |
-| `v1.0-k2` | `ba07f34` | EF Core |
-| `v1.0-k3` | `0f081b4` | Interfaces, Repository, DTOs |
-| `v1.0-k4` | `d469e8f` | Clean Code und Unit Tests |
-| `v1.0-k5` | `af3b6cf` | Git-Workflow |
-
-Verwendete Befehle:
-
-```
-git tag -a v1.0-k0 37716b2 -m "K0 abgeschlossen: App, WPF-Vertiefung, KI-Protokoll"
-git tag -a v1.0-k1 5578c06 -m "K1 abgeschlossen: Schichtenarchitektur"
-git tag -a v1.0-k2 ba07f34 -m "K2 abgeschlossen: EF Core"
-git tag -a v1.0-k3 0f081b4 -m "K3 abgeschlossen: Interfaces, Repository, DTOs"
-git tag -a v1.0-k4 d469e8f -m "K4 abgeschlossen: Clean Code und Unit Tests"
-git tag -a v1.0-k5 af3b6cf -m "K5 abgeschlossen: Git-Workflow"
-git push origin --tags
-```
-
-Die Merge-Konflikt-Übung (#9) und die Umstellung auf englische Bezeichner liegen nach
-`v1.0-k5` und haben keinen eigenen Tag.
-
-**Wofür Tags nützlich sind:** Eine Commit-Message beschreibt, was sich in genau diesem
-Commit geändert hat. Ein Tag gibt einem bestimmten Stand des ganzen Projekts einen
-festen, sprechenden Namen. Damit lässt sich z. B. der Stand "nach K2" direkt auschecken
-(`git switch --detach v1.0-k2`) oder mit einem anderen vergleichen
-(`git diff v1.0-k2 v1.0-k3`), ohne Commit-Hashes heraussuchen zu müssen. Tags
-verschieben sich nicht, wenn weitere Commits dazukommen - im Unterschied zu einem Branch.
-
 ## Git-Verlauf als Leistungsnachweis - Checkliste
 
 | Punkt | Stand |
@@ -224,7 +189,7 @@ Abschluss des Protokolls aus K0-K4.
 |----|-------|--------------------|--------------------------|------------------|---------|
 | K5-1 | Verlauf und Secrets prüfen (B1, B2) | "Weiter mit K5" - K5-Unterlagen als Vorgabe. | Auswertung von `git log` über alle Branches, Suche nach Secrets und versehentlich versionierten Dateien: keine Treffer. | Gut: Geprüft wurde die ganze Historie über alle Branches, nicht nur der aktuelle Stand. Korrigiert werden musste nichts, es gab keine Treffer. | Ein gelöschtes Secret bleibt in älteren Commits sichtbar; deshalb muss man die Historie durchsuchen und nicht nur die Dateien. |
 | K5-2 | .gitignore und Einstellungsdatei (B2, Prompt 3) | Teil von K5-1. | Ergänzungen in `.gitignore`, `appsettings.Example.json`, Klasse `DatabaseSettings` mit vier Tests. | Gut: Ohne `appsettings.json` verhält sich die App wie vorher. Einordnung: Die App hat kein echtes Secret; die Einstellungsdatei zeigt das Prinzip für den Fall einer Server-Datenbank. | Ins Repository gehört nur die Vorlage mit Platzhalter; die echte Datei steht in `.gitignore`. |
-| K5-3 | README, PR-Beschreibung, Tags (Challenge, Prompt 2) | Teil von K5-1. | `README.md`, Vorschlag für die PR-Beschreibung, Tag-Befehle. | Korrigiert: Die Doku behauptete noch "Tags nicht gesetzt" und hatte keine Links auf #8 und #9; das wurde beim Durchsehen am 03.12.2026 nachgeführt. | Ein Tag gibt einem Stand einen festen Namen; anders als ein Branch verschiebt er sich nicht. |
+| K5-3 | README, PR-Beschreibung, Tags (Prompt 2) | Teil von K5-1. | `README.md`, Vorschlag für die PR-Beschreibung, Tag-Befehle. | Korrigiert: Die Doku behauptete noch "Tags nicht gesetzt" und hatte keine Links auf #8 und #9; das wurde beim Durchsehen am 03.12.2026 nachgeführt. | Ein Tag gibt einem Stand einen festen Namen; anders als ein Branch verschiebt er sich nicht. |
 | K5-4 | Merge-Konflikt verstehen (Prompt 1) | "dann lass uns das kurz machen und auffweisbar machen im git" | Zwei Varianten derselben Zeile, die Git-Befehle für beide Branches und eine Erklärung der Konflikt-Marker, bevor wir eine Seite gewählt haben. Welche Variante gilt, hat die KI uns gefragt und nicht selbst entschieden. | Gut: Die Befehle haben wir selbst ausgeführt und den Konflikt selbst im Merge-Editor gelöst. Abweichung: Die KI wollte eine eigene Merge-Message vorschlagen, der Merge war aber über "Complete Merge" schon mit der Standard-Message committet. | Ein Konflikt entsteht nur, wenn beide Branches dieselbe Zeile gegenüber dem gemeinsamen Ausgangsstand ändern. |
 | K5-5 | Code auf Englisch umstellen (nach K5) | "ändere die basis auf englisch [...] mache es korrekt auf englisch der code bleibt ja der selber nur der text wird geändert" - mit der Vorgabe, zuerst einen Branch anzulegen. | Alle Bezeichner und Kommentare auf Englisch, nachgeführte Doku. | Nachgebessert auf unsere Rückfrage: Die Doku war zuerst nur teilweise angepasst. | Nach einem grossen Umbau die Doku vollständig gegenlesen - veraltete Aussagen fallen sonst nicht auf. |
 
