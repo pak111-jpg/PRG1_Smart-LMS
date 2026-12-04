@@ -100,9 +100,13 @@ jobs:
       - name: Veröffentlichte App starten
         shell: pwsh
         run: |
-          # Starts the published app like a user would, with an empty database. After
-          # 20 seconds the window must still be open and schulapp.db must exist with
-          # the tables and sample data.
+          # Starts the published app like a user would, with an empty database, and
+          # reads the window through UI Automation: the status line must say "Bereit."
+          # (only shown if the migration and loading of the lists succeeded) and the
+          # sample subjects of the first start must be in the list.
+          Add-Type -AssemblyName UIAutomationClient
+          Add-Type -AssemblyName UIAutomationTypes
+
           $app = Start-Process -FilePath publish\SchulApp.exe -WorkingDirectory publish -PassThru
           Start-Sleep -Seconds 20
           $app.Refresh()
@@ -112,13 +116,22 @@ jobs:
             exit 1
           }
 
-          $title = $app.MainWindowTitle
-          $database = Get-Item publish\schulapp.db -ErrorAction SilentlyContinue
+          $window = [System.Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
+          $elements = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants,
+            [System.Windows.Automation.Condition]::TrueCondition)
+          $texts = @($elements | ForEach-Object { $_.Current.Name })
           Stop-Process -Id $app.Id -Force
 
-          if (-not $database -or $database.Length -eq 0) {
-            Write-Output "::error title=App-Start::Die Datenbank schulapp.db wurde nicht angelegt."
+          $status = $texts | Where-Object { $_ -like '*·*' } | Select-Object -First 1
+          $sampleSubjects = @('PRG I', 'ISM', 'LDS II') | Where-Object { $texts -contains $_ }
+
+          if (-not ($texts | Where-Object { $_ -like '*Bereit.' })) {
+            Write-Output "::error title=App-Start::Statuszeile zeigt nicht 'Bereit.', sondern: $status"
+            exit 1
+          }
+          if ($sampleSubjects.Count -ne 3) {
+            Write-Output "::error title=App-Start::Beispiel-Fächer fehlen in der Liste (gefunden: $($sampleSubjects -join ', '))."
             exit 1
           }
 
-          Write-Output "::notice title=App-Start::Fenster '$title' nach 20 s offen, schulapp.db angelegt ($($database.Length) Bytes)."
+          Write-Output "::notice title=App-Start::Fenster '$($window.Current.Name)' offen, Statuszeile '$status', Fächer: $($sampleSubjects -join ', ')."
