@@ -116,17 +116,19 @@ jobs:
             exit 1
           }
 
+          $title = $app.MainWindowTitle
           $window = [System.Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
           $elements = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants,
             [System.Windows.Automation.Condition]::TrueCondition)
           $texts = @($elements | ForEach-Object { $_.Current.Name })
           Stop-Process -Id $app.Id -Force
 
-          $status = $texts | Where-Object { $_ -like '*·*' } | Select-Object -First 1
+          $status = $texts | Where-Object { $_ -like '*Bereit.' } | Select-Object -First 1
           $sampleSubjects = @('PRG I', 'ISM', 'LDS II') | Where-Object { $texts -contains $_ }
 
-          if (-not ($texts | Where-Object { $_ -like '*Bereit.' })) {
-            Write-Output "::error title=App-Start::Statuszeile zeigt nicht 'Bereit.', sondern: $status"
+          if (-not $status) {
+            $message = $texts | Where-Object { $_ -like '*konnte nicht*' } | Select-Object -First 1
+            Write-Output "::error title=App-Start::Die Statuszeile zeigt nicht 'Bereit.'. Meldung: $message"
             exit 1
           }
           if ($sampleSubjects.Count -ne 3) {
@@ -134,4 +136,4 @@ jobs:
             exit 1
           }
 
-          Write-Output "::notice title=App-Start::Fenster '$($window.Current.Name)' offen, Statuszeile '$status', Fächer: $($sampleSubjects -join ', ')."
+          Write-Output "::notice title=App-Start::Fenster '$title' offen, Statuszeile '$status', Beispiel-Fächer in der Liste: $($sampleSubjects -join ', ')."
