@@ -27,12 +27,14 @@ flowchart TD
         DS["DocumentService"]
     end
 
-    subgraph Kontrakt["Interface IRepository&lt;T&gt;"]
+    subgraph Kontrakt["Interfaces"]
         ISR["IRepository&lt;Subject&gt;"]
         IDR["IRepository&lt;Document&gt;"]
+        IDBI["IDbInitializer"]
     end
 
     subgraph DA["DataAccess"]
+        BASE["Repository&lt;T&gt; (generische Basisklasse)"]
         SR["SubjectRepository"]
         DR["DocumentRepository"]
         DBI["DbInitializer"]
@@ -50,7 +52,7 @@ flowchart TD
     ESW --> SUS
     EDW --> DS
 
-    STS --> DBI
+    STS --> IDBI
     STS --> ISR
     STS --> IDR
     SUS --> ISR
@@ -58,34 +60,39 @@ flowchart TD
     DS --> IDR
     DS --> ISR
 
+    SR -.erbt.-> BASE
+    DR -.erbt.-> BASE
     SR -.implementiert.-> ISR
     DR -.implementiert.-> IDR
-    SR --> CTX
-    DR --> CTX
+    DBI -.implementiert.-> IDBI
+    BASE --> CTX
     DBI --> CTX
     CTX --> DB
 ```
 
 Die Mapper (`SubjectMapper`, `DocumentMapper`) gehören zur Service-Schicht; sie kamen in
-K4 dazu und sind hier nicht eingezeichnet. Mit der LB1 kamen die Bearbeiten-Dialoge dazu.
-Der `StartupService` ruft `DbInitializer` direkt auf; alle anderen Zugriffe laufen über
-die Repository-Interfaces.
+K4 dazu und sind hier nicht eingezeichnet. Mit der LB1 kamen die Bearbeiten-Dialoge dazu,
+am 04.12.2026 die Basisklasse `Repository<T>`, die Methode `Find` und `IDbInitializer`
+(Begründung: [Architekturentscheide.md](Architekturentscheide.md), A4 und A6). Alle
+Zugriffe der Services auf die Datenbank laufen über Interfaces.
 
 ## B1 - Interface
 
-`DataAccess/IRepository.cs` definiert `GetAll`, `GetById`, `Add`, `Update`, `Delete`.
+`DataAccess/IRepository.cs` definiert `GetAll`, `GetById`, `Add`, `Update`, `Delete` und
+seit 04.12.2026 `Find(filter)`.
 
-**Passen die fünf Methoden für alle Entitäten?** Ja. Beide Repositories setzen genau
-dieses Interface um (`SubjectRepository : IRepository<Subject>`,
-`DocumentRepository : IRepository<Document>`). Was die App darüber hinaus braucht, macht
-der Service mit diesen fünf Methoden:
+**Passen die Methoden für alle Entitäten?** Ja. Beide Repositories erben von der
+generischen Basisklasse `Repository<T>` und setzen damit das Interface um
+(`SubjectRepository : Repository<Subject>`, `DocumentRepository : Repository<Document>`).
+Was die App darüber hinaus braucht, formuliert der Service als Filter; die Datenbank
+führt ihn aus:
 
 | Bedarf                              | Im Service gelöst mit                                                       |
 |-------------------------------------|-----------------------------------------------------------------------------|
-| Zähler in der Fächerliste           | `SubjectService.GetAll`: beide `GetAll()`, Dokumente über `SubjectId` zuordnen |
-| Regel "Fachname ist eindeutig"      | `SubjectService.NameExists`: `GetAll()` und Vergleich                       |
-| Dokumente des gewählten Fachs       | `DocumentService.GetBySubject`: `GetAll()`, dann `Where` und `OrderBy`      |
-| Fristenübersicht mit Fachname       | `DocumentService.GetOpenDueDates`: `GetAll()` beider Repositories           |
+| Zähler in der Fächerliste           | `SubjectService.GetAll`: beide `GetAll()`, Dokumente über `SubjectId` zuordnen (zwei Abfragen) |
+| Regel "Fachname ist eindeutig"      | `SubjectService.NameExists`: `Find(s => s.Name == name && s.Id != exceptId)` |
+| Dokumente des gewählten Fachs       | `DocumentService.GetBySubject`: `Find(d => d.SubjectId == subjectId)`, dann `OrderBy` |
+| Fristenübersicht mit Fachname       | `DocumentService.GetOpenDueDates`: `Find(d => !d.IsSubmitted && d.DueDate != null)` und `GetAll()` der Fächer |
 | Kernprozess "abgeben"               | `DocumentService.SetSubmitted`: `GetById`, Eigenschaft setzen, `Update`     |
 
 `Add` gibt nichts mehr zurück (vorher die neue Id): EF Core trägt die Id in die
@@ -135,17 +142,18 @@ Bewusst **nicht** im DTO:
 
 | Serviceklasse     | Service-Methode                                    | Aufruf in Repository (über Interface)                          |
 |-------------------|----------------------------------------------------|----------------------------------------------------------------|
-| StartupService    | Initialize()                                       | DbInitializer.Initialize() (direkt, ohne Interface), IRepository<Subject>.GetAll(), IRepository<Subject>.Add(subject), IRepository<Document>.Add(document) |
+| StartupService    | Initialize()                                       | IDbInitializer.Initialize(), IRepository<Subject>.GetAll(), IRepository<Subject>.Add(subject), IRepository<Document>.Add(document) |
 | SubjectService    | GetAll()                                           | IRepository<Subject>.GetAll(), IRepository<Document>.GetAll()  |
-| SubjectService    | Add(name, teacher)                                 | IRepository<Subject>.GetAll() (Name schon vergeben?), IRepository<Subject>.Add(subject) |
-| SubjectService    | Update(subjectId, name, teacher)                   | IRepository<Subject>.GetById(subjectId), IRepository<Subject>.GetAll() (Name schon vergeben?), IRepository<Subject>.Update(subject) |
+| SubjectService    | Add(name, teacher)                                 | IRepository<Subject>.Find(filter) (Name schon vergeben?), IRepository<Subject>.Add(subject) |
+| SubjectService    | Update(subjectId, name, teacher)                   | IRepository<Subject>.GetById(subjectId), IRepository<Subject>.Find(filter) (Name schon vergeben?), IRepository<Subject>.Update(subject) |
 | SubjectService    | Delete(subjectId)                                  | IRepository<Subject>.Delete(subjectId)                         |
-| DocumentService   | GetBySubject(subjectId)                            | IRepository<Document>.GetAll()                                 |
-| DocumentService   | GetOpenDueDates()                                  | IRepository<Document>.GetAll(), IRepository<Subject>.GetAll()  |
+| DocumentService   | GetBySubject(subjectId)                            | IRepository<Document>.Find(filter)                             |
+| DocumentService   | GetOpenDueDates()                                  | IRepository<Document>.Find(filter), IRepository<Subject>.GetAll() |
 | DocumentService   | Add(title, type, filePath, dueDate, subjectId)     | IRepository<Document>.Add(document)                            |
 | DocumentService   | GetForEdit(documentId)                             | IRepository<Document>.GetById(documentId)                      |
 | DocumentService   | Update(changes)                                    | IRepository<Document>.GetById(id), IRepository<Document>.Update(document) |
 | DocumentService   | Delete(documentId)                                 | IRepository<Document>.Delete(documentId)                       |
+| DocumentService   | GetFilePathToOpen(documentId)                      | IRepository<Document>.GetById(documentId)                      |
 | DocumentService   | ToggleSubmission(document)                         | IRepository<Document>.GetById(id), IRepository<Document>.Update(document) |
 | DocumentService   | MarkAsSubmitted(documentId)                        | IRepository<Document>.GetById(id), IRepository<Document>.Update(document) |
 | DocumentService   | CountOpen(documents), CountOverdue(documents)      | - (rechnen auf der bereits geladenen DTO-Liste)                |
@@ -153,9 +161,10 @@ Bewusst **nicht** im DTO:
 
 ## B4 - Kontrolle
 
-- Suche nach `new SubjectRepository` / `new DocumentRepository`: nur in `App.xaml.cs`.
-- In `Services/` kommen nur die Typen `IRepository<Subject>` und `IRepository<Document>`
-  vor, nie die konkreten Klassen.
+- Suche nach `new SubjectRepository` / `new DocumentRepository` / `new DbInitializer`: nur
+  in `App.xaml.cs`.
+- In `Services/` kommen nur die Typen `IRepository<Subject>`, `IRepository<Document>` und
+  `IDbInitializer` vor, nie die konkreten Klassen.
 - Kein Fenster hat ein `using SchulApp.DataAccess`.
 
 ## Reflexion & KI-Protokoll (K3)

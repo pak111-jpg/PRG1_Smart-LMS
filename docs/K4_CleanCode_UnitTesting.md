@@ -82,22 +82,44 @@ Services fragen die Uhr ab. Dadurch sind die Regeln mit festen Daten testbar.
 
 Tests ausführen: Test-Explorer in Visual Studio oder `dotnet test` im Projektordner.
 
-**40 Unit Tests** in sechs Testklassen:
+**78 Unit Tests** in sieben Testklassen:
 
 | Testklasse | Tests | Was wird geprüft |
 |------------|-------|------------------|
-| `DocumentServiceTests` | 11 | Leerer und zu langer Titel, unbekannter und entfernter Typ, Frist ausserhalb des Bereichs, Typenliste, Zähler offen und überfällig |
-| `SubjectServiceTests` | 2 | Leerer und zu langer Fachname |
+| `DocumentServiceTests` | 29 | Ablegen (gültig, Standardtyp, Grenzwerte der Frist, Frist mit Uhrzeit), Ablehnungen (leerer und zu langer Titel, unbekannter und entfernter Typ, Frist ausserhalb des Bereichs), Bearbeiten (Status und Fach bleiben, alte Werte bei Fehler, gelöschtes Dokument), Kernprozess Abgeben und Zurücknehmen, gelöschtes Dokument abgeben, Sortierung pro Fach, Fristenliste mit Fachname, **keine N+1-Abfragen**, Datei öffnen (keine Datei, gelöschte Datei, vorhandene Datei), Zähler |
+| `SubjectServiceTests` | 18 | Anlegen in Grossbuchstaben, Leerzeichen, ohne Lehrperson, leerer und zu langer Name (inkl. genau Höchstlänge), zu lange Lehrperson, Duplikat in anderer Schreibweise und mit Umlaut, Bearbeiten (eigener Name erlaubt, fremder Name abgelehnt, gelöschtes Fach), Zähler pro Fach, **keine N+1-Abfragen**, Platzhalter, Löschen |
+| `StartupServiceTests` | 4 | Datenbank vorbereiten und Beispieldaten nur beim ersten Start, nicht bei vorhandenen Fächern |
 | `DocumentMapperTests` | 14 | Restzeit-Text, Regel "überfällig", Mapping mit und ohne Frist/Datei |
 | `SubjectMapperTests` | 4 | Initialen |
 | `DisplayTextsTests` | 3 | Einzahl und Mehrzahl in den Anzeigetexten |
 | `DatabaseSettingsTests` | 6 | Verbindungszeichenfolge aus der Einstellungsdatei lesen |
 
 Alle Tests folgen dem AAA-Muster; die Namen sind nach
-`Method_Scenario_ExpectedResult` aufgebaut. Die Service-Tests prüfen nur Regeln, die der
-Service entscheidet, bevor er das Repository aufruft, und Methoden, die nur rechnen. Kein
-Test erreicht die Datenbank. Speichern, Ändern, Löschen, die Eindeutigkeit der Fachnamen
-und die Migration prüfen wir von Hand in der laufenden App.
+`Method_Scenario_ExpectedResult` aufgebaut. Die Service-Tests laufen gegen
+`InMemoryRepository<T>` (`SchulApp.Tests/Fakes/`): ein Fake, der `IRepository<T>` mit
+einer Liste im Speicher umsetzt. Weil die Services nur das Interface kennen, merken sie
+den Unterschied nicht. Der Fake zählt ausserdem die Lesezugriffe (`QueryCount`), damit
+die Tests das N+1-Problem ausschliessen können. Kein Unit Test erreicht die Datenbank.
+Dass die App mit der echten Datenbank startet, prüft die CI (siehe README, Vertiefung V-C).
+
+### Bewusste Refactoring-Entscheide (04.12.2026)
+
+1. **Doppelten Code entfernt (DRY):** `SubjectRepository` und `DocumentRepository`
+   enthielten dieselben Methoden für Speichern, Ändern und Löschen. Jetzt stehen sie einmal
+   in der generischen Basisklasse `Repository<T>`; die beiden Klassen überschreiben nur,
+   was sich unterscheidet (Sortierung, Texte bereinigen).
+2. **Filtern dort, wo die Daten liegen:** Statt `GetAll()` und `Where` im Service gibt
+   der Service eine Bedingung an `Find` weiter, und die Datenbank filtert.
+3. **Abhängigkeit über ein Interface:** Der `StartupService` erzeugte `DbInitializer`
+   selbst und war deshalb nicht ohne Datenbank testbar. Jetzt bekommt er
+   `IDbInitializer` über den Konstruktor, wie die Repositories.
+4. **Tests ohne Datenbank:** Die Service-Tests bauten echte Repositories und konnten
+   deshalb nur Ablehnungen prüfen, die vor dem Datenbankzugriff passieren. Mit dem Fake
+   sind jetzt auch Abgeben, Fristenliste, Sortierung, Bearbeiten und die Eindeutigkeit der
+   Fachnamen getestet.
+
+Begründungen und Alternativen: [Architekturentscheide.md](Architekturentscheide.md),
+A3, A4, A6 und A7.
 
 ## B4 - Kontrolle
 
@@ -106,8 +128,13 @@ Negativtests (echte Fehlerfälle) sind unter anderem:
 - `Add_EmptyName_ThrowsValidationException` (SubjectServiceTests)
 - `Add_EmptyTitle_ThrowsValidationException` (DocumentServiceTests)
 - `Add_RemovedType_ThrowsValidationException` (DocumentServiceTests, drei Fälle)
+- `Add_SameNameInOtherSpelling_ThrowsAndSavesNothing` (SubjectServiceTests, drei Fälle)
+- `Update_EmptyTitle_ThrowsAndKeepsOldValues` (DocumentServiceTests)
+- `ToggleSubmission_DeletedDocument_ThrowsValidationException` (DocumentServiceTests)
+- `GetFilePathToOpen_FileWasDeleted_ThrowsValidationException` (DocumentServiceTests)
 
-Stand der Prüfung: `dotnet test` mit .NET 10, 40 von 40 Tests grün (04.12.2026).
+Stand der Prüfung: GitHub Actions baut und testet bei jedem Push auf Windows mit .NET 10
+(siehe README). Letzter Lauf: 78 von 78 Tests grün.
 
 ## Reflexion & KI-Protokoll (K4)
 

@@ -25,10 +25,10 @@ Was sich seit K1 geändert hat:
 |-------------------|------------------------------------------------|----------------------------------------------------------------|
 | StartupService    | Initialize()                                   | DbInitializer.Initialize(), SubjectRepository.GetAll(), SubjectRepository.Add(), DocumentRepository.Add() |
 | SubjectService    | GetAll()                                       | SubjectRepository.GetAll(), DocumentRepository.GetAll()        |
-| SubjectService    | Add(name, teacher)                             | SubjectRepository.GetAll() (Name schon vergeben?), SubjectRepository.Add(subject) |
+| SubjectService    | Add(name, teacher)                             | SubjectRepository.Find(filter) (Name schon vergeben?), SubjectRepository.Add(subject) |
 | SubjectService    | Delete(subjectId)                              | SubjectRepository.Delete(subjectId)                            |
-| DocumentService   | GetBySubject(subjectId)                        | DocumentRepository.GetAll()                                    |
-| DocumentService   | GetOpenDueDates()                              | DocumentRepository.GetAll(), SubjectRepository.GetAll()        |
+| DocumentService   | GetBySubject(subjectId)                        | DocumentRepository.Find(filter)                                |
+| DocumentService   | GetOpenDueDates()                              | DocumentRepository.Find(filter), SubjectRepository.GetAll()    |
 | DocumentService   | Add(title, type, filePath, dueDate, subjectId) | DocumentRepository.Add(document)                               |
 | DocumentService   | Delete(documentId)                             | DocumentRepository.Delete(documentId)                          |
 | DocumentService   | ToggleSubmission(document)                     | DocumentRepository.GetById(id), DocumentRepository.Update(document) |
@@ -36,8 +36,8 @@ Was sich seit K1 geändert hat:
 | DocumentService   | CountOpen(documents)                           | - (rechnet auf der bereits geladenen Liste)                    |
 | DocumentService   | CountOverdue(documents)                        | - (rechnet auf der bereits geladenen Liste)                    |
 
-Die Aufrufe laufen seit K3 über das Interface `IRepository<T>`; die Tabelle nennt die
-Klassen, die dahinterstehen.
+Die Aufrufe laufen seit K3 über das Interface `IRepository<T>` (und seit 04.12.2026
+`IDbInitializer`); die Tabelle nennt die Klassen, die dahinterstehen.
 
 ## Was liegt wo?
 

@@ -12,7 +12,7 @@ Entscheid, verworfener Alternative und Folgen. Ergänzt die Schichtenbeschreibun
 | A1 | Drei Schichten als Ordner in einem Projekt | Schichtenarchitektur |
 | A2 | Code-Behind statt MVVM, Listen nach jeder Aktion neu laden | UI |
 | A3 | Dependency Injection von Hand in `App.xaml.cs` | alle Schichten |
-| A4 | Ein Interface `IRepository<T>` für beide Repositories | DataAccess |
+| A4 | `IRepository<T>` mit generischer Basisklasse und Filter in der Datenbank | DataAccess |
 | A5 | DTOs mit Mapping von Hand, keine Entity in der UI | Service / UI |
 | A6 | Ein kurzlebiger `DbContext` pro Methode | DataAccess |
 | A7 | Lesen ohne Tracking, kein Lazy Loading | DataAccess |
@@ -49,30 +49,44 @@ Entscheid, verworfener Alternative und Folgen. Ergänzt die Schichtenbeschreibun
 - **Ausgangslage:** Services sollen ihr Repository nicht selbst erzeugen, sonst sind sie
   nicht ohne Datenbank testbar.
 - **Entscheid:** `App.xaml.cs` ist die einzige Stelle, die alle Schichten kennt (Composition
-  Root). Dort entstehen Repositories und Services; sie werden
-  über Konstruktoren als Interfaces weitergegeben.
+  Root). Dort entstehen Repositories, `DbInitializer` und Services; Repositories und
+  Initializer werden über Konstruktoren als Interfaces (`IRepository<T>`,
+  `IDbInitializer`) weitergegeben.
 - **Alternative:** Ein DI-Container (`Microsoft.Extensions.DependencyInjection`). Bei drei
   Services und zwei Repositories wäre das mehr Aufwand als Nutzen.
-- **Folgen:** Alle Abhängigkeiten sind an einer Stelle lesbar. Weil die Services nur das
-  Interface kennen, liesse sich in Tests eine andere Implementierung einsetzen, ohne dass
-  sich der Code der Services ändert.
+- **Folgen:** Alle Abhängigkeiten sind an einer Stelle lesbar. Weil die Services nur
+  Interfaces kennen, setzen die Tests eine andere Implementierung ein
+  (`InMemoryRepository<T>`, `FakeDbInitializer`), ohne dass sich der Code der Services
+  ändert. So sind auch die Abläufe (Abgeben, Fristenliste, Start) ohne Datenbank getestet.
 
-## A4 - Repository-Interfaces
+## A4 - Generisches Repository mit Filter in der Datenbank
 
-- **Ausgangslage:** Beide Entitäten brauchen dieselben fünf Standardmethoden (`GetAll`,
-  `GetById`, `Add`, `Update`, `Delete`).
-- **Entscheid:** Es gibt genau ein Interface, `IRepository<T>`. `SubjectRepository`
-  setzt `IRepository<Subject>` um, `DocumentRepository` setzt `IRepository<Document>` um -
-  so wie im Beispiel der K3-Unterlagen. Was über die fünf Methoden hinausgeht (Dokumente
-  eines Fachs, offene Fristen, "Name schon vergeben", Abgabe umschalten), macht der
-  Service mit `GetAll`, `GetById` und `Update`.
-- **Alternativen:** Pro Entität ein eigenes Interface mit zusätzlichen Methoden (z. B.
-  `GetOpenDueDates`), damit die Datenbank filtert und sortiert. Oder eine generische
-  Basisklasse `Repository<T>`, die die Standardmethoden einmal umsetzt.
-- **Folgen:** Die Repositories sind klein und gleich aufgebaut. Der Preis: Der Service
-  lädt alle Zeilen einer Tabelle und filtert im Arbeitsspeicher. Bei den Datenmengen
-  dieser App ist das nicht spürbar; bei sehr vielen Dokumenten müsste die Abfrage in die
-  Datenbank.
+- **Ausgangslage:** Beide Entitäten brauchen dieselben Standardmethoden (`GetAll`,
+  `GetById`, `Add`, `Update`, `Delete`). Bis zum 04.12.2026 setzten `SubjectRepository`
+  und `DocumentRepository` sie je selbst um: Speichern, Ändern und Löschen standen doppelt
+  im Code. Und weil das Interface keine Abfrage mit Bedingung kannte, luden die Services
+  ganze Tabellen und filterten im Arbeitsspeicher.
+- **Entscheid:**
+  - `IRepository<T>` bekommt eine sechste Methode `Find(filter)`. Der Filter ist ein
+    `Expression<Func<T, bool>>`, also ein Ausdruck, den EF Core in die `WHERE`-Bedingung
+    der SQL-Abfrage übersetzt. Beispiel: `Find(d => d.SubjectId == subjectId)` wird zu
+    `WHERE SubjectId = @p`, die Datenbank filtert.
+  - Die generische Basisklasse `Repository<T>` setzt alle sechs Methoden einmal mit
+    `context.Set<T>()` um. `SubjectRepository` und `DocumentRepository` erben davon und
+    überschreiben nur, was entitätsspezifisch ist: die Sortierung der Fächer und das
+    Bereinigen der Texte vor dem Speichern.
+- **Alternativen:**
+  - Pro Entität ein eigenes Interface mit festen Abfragen (z. B. `GetOpenDueDates()`).
+    Das ergibt für jede neue Abfrage eine neue Methode in Interface, Repository und Fake.
+  - Kein Filter im Interface (unser Stand bis 04.12.2026): einfacher, aber die Services
+    laden alle Zeilen.
+- **Folgen:**
+  - Eine dritte Entität bekommt alle Operationen mit einer einzigen Klassenzeile
+    (`class XyRepository : Repository<Xy>`); eine neue Abfrage braucht keine neue Methode.
+  - Die Services formulieren die Bedingung, die Datenbank führt sie aus.
+  - Sortiert wird weiterhin im Service, weil die Regel "ohne Frist zuletzt" eine berechnete
+    Eigenschaft (`HasDueDate`) braucht, die EF Core nicht in SQL übersetzen kann. Das betrifft
+    nur die bereits gefilterten Zeilen.
 
 ## A5 - DTOs mit Mapping von Hand
 
@@ -97,25 +111,37 @@ Entscheid, verworfener Alternative und Folgen. Ergänzt die Schichtenbeschreibun
   - Eine `IDbContextFactory<AppDbContext>` in die Repositories injizieren. Dann könnten
     Tests die echten Repositories gegen SQLite im Arbeitsspeicher laufen lassen. Für eine
     CRUD-App dieser Grösse ist das mehr Aufbau als verlangt.
-- **Folgen:** Die Repositories sind fest an die SQLite-Datei gebunden und werden nicht
-  automatisiert getestet; getestet werden die Mapper und die Regeln der Services, die
-  vor dem Zugriff auf das Repository entschieden werden. Der
-  `StartupService` ruft `DbInitializer` direkt auf.
+- **Folgen:** Die Repositories sind fest an die SQLite-Datei gebunden. Die Unit Tests
+  prüfen deshalb die Services gegen das `InMemoryRepository<T>` (A3). Dass die App mit der
+  echten Datenbank startet und die Migration läuft, prüft die CI bei jedem Push
+  (README, Vertiefung V-C).
 
-## A7 - Lesen ohne Tracking, kein Lazy Loading
+## A7 - ORM-Fallen: kein Lazy Loading, kein N+1, Lesen ohne Tracking
 
-- **Ausgangslage:** Fristenliste und Fächerliste zeigen Daten aus beiden
-  Tabellen (Fachname beim Dokument, Zähler beim Fach).
-- **Entscheid:** Lesende Abfragen verwenden `AsNoTracking()`, weil der Context direkt danach
-  verworfen wird. Wo beide Tabellen gebraucht werden, lädt der Service sie über die zwei
-  Repositories und ordnet sie über `SubjectId` zu (`SubjectService.GetAll`,
-  `DocumentService.GetOpenDueDates`). Lazy Loading ist nicht eingeschaltet (kein
-  Proxies-Paket).
-- **Alternativen:** `Include()` lädt beides in einer Abfrage mit JOIN. Lazy
-  Loading wäre bequem, aber jede Navigation in einer Schleife würde eine eigene Abfrage
-  auslösen.
-- **Folgen:** Zwei Abfragen statt einer, unabhängig von der Anzahl Zeilen. Wo der
-  Service nicht zuordnet (`GetBySubject`), bleibt `Document.Subject` leer.
+- **Ausgangslage:** Fristenliste und Fächerliste zeigen Daten aus beiden Tabellen
+  (Fachname beim Dokument, Zähler beim Fach). Die typische Falle ist das N+1-Problem: Mit
+  Lazy Loading würde die Fristenliste zuerst die Dokumente laden (1 Abfrage) und dann beim
+  Anzeigen für jedes Dokument einzeln sein Fach nachladen (N Abfragen). Bei 30 Dokumenten
+  wären das 31 Abfragen.
+- **Entscheid:**
+  - Lazy Loading ist nicht eingeschaltet (kein Proxies-Paket). Eine Navigation lädt nie
+    heimlich nach.
+  - Wo beide Tabellen gebraucht werden, lädt der Service jede Tabelle mit **einer**
+    Abfrage und ordnet im Speicher über `SubjectId` zu (`SubjectService.GetAll`,
+    `DocumentService.GetOpenDueDates`). Die Dokumente kommen dabei schon gefiltert aus der
+    Datenbank (`Find`, A4).
+  - Lesende Abfragen verwenden `AsNoTracking()`, weil der Context direkt danach verworfen
+    wird und EF Core die Objekte nicht überwachen muss.
+- **Alternativen:** `Include()` lädt beides in einer Abfrage mit JOIN. Das bräuchte im
+  generischen Repository eine eigene Methode pro Navigation. Lazy Loading wäre bequem,
+  führt aber genau zum N+1-Problem.
+- **Folgen und Nachweis:**
+  - Immer genau zwei Abfragen, egal wie viele Dokumente es gibt.
+  - Die Tests zählen die Abfragen am Fake-Repository:
+    `GetOpenDueDates_ManyDocuments_LoadsEachTableOnlyOnce` und
+    `GetAll_ManySubjects_LoadsEachTableOnlyOnce` verlangen je genau eine Abfrage pro
+    Tabelle, auch bei vielen Dokumenten.
+  - Wo der Service nicht zuordnet (`GetBySubject`), bleibt `Document.Subject` leer.
 
 ## A8 - Regelverletzungen und technische Fehler getrennt
 
