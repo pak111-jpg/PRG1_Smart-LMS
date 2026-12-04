@@ -1,0 +1,124 @@
+# Vertiefung V-C (Deployment & DevOps): on every push and pull request GitHub
+# Actions builds the app on Windows, runs all tests, publishes the app as a
+# ready-to-run package and starts it once. The results appear as annotations and
+# in the summary of the run.
+name: Build, Tests und App-Start
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-test-deploy:
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v5
+
+      - name: .NET 10 SDK installieren
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Pakete wiederherstellen
+        run: dotnet restore SchulApp.sln
+
+      - name: Bauen
+        run: dotnet build SchulApp.sln --configuration Release --no-restore
+
+      - name: Werkzeug für Code Coverage installieren
+        run: dotnet tool install --global dotnet-coverage
+
+      - name: Tests mit Code Coverage
+        run: dotnet-coverage collect "dotnet test SchulApp.sln --configuration Release --no-build --logger trx --results-directory TestResults" --output-format cobertura --output coverage.cobertura.xml
+
+      - name: Testergebnis zusammenfassen
+        if: always()
+        shell: pwsh
+        run: |
+          $summary = @("## Tests", "")
+
+          foreach ($file in Get-ChildItem -Recurse -Filter *.trx -Path TestResults -ErrorAction SilentlyContinue) {
+            [xml]$trx = Get-Content $file.FullName
+            $counters = $trx.TestRun.ResultSummary.Counters
+            $line = "$($counters.passed) von $($counters.total) Tests bestanden, $($counters.failed) fehlgeschlagen"
+            Write-Output "::notice title=Tests::$line"
+            $summary += $line
+
+            foreach ($result in $trx.TestRun.Results.UnitTestResult | Where-Object { $_.outcome -eq 'Failed' }) {
+              $message = ($result.Output.ErrorInfo.Message -replace "`r?`n", ' ')
+              Write-Output "::error title=$($result.testName)::$message"
+              $summary += "- FEHLGESCHLAGEN: $($result.testName): $message"
+            }
+          }
+
+          if (Test-Path coverage.cobertura.xml) {
+            [xml]$coverage = Get-Content coverage.cobertura.xml
+            $areas = @{}
+
+            foreach ($class in $coverage.SelectNodes('//class')) {
+              $path = $class.filename -replace '\\', '/'
+              if ($path -match '/obj/' -or $path -match '/Migrations/' -or $path -match 'SchulApp\.Tests/') { continue }
+
+              $area = 'UI und App'
+              foreach ($folder in 'Dtos', 'Models', 'Services', 'DataAccess') {
+                if ($path -match "/$folder/") { $area = $folder }
+              }
+              if (-not $areas.ContainsKey($area)) { $areas[$area] = @{} }
+
+              foreach ($line in $class.SelectNodes('lines/line')) {
+                $key = "$path#$($line.number)"
+                $covered = [int]$line.hits -gt 0
+                if (-not $areas[$area].ContainsKey($key) -or $covered) { $areas[$area][$key] = $covered }
+              }
+            }
+
+            $summary += "", "## Zeilenabdeckung", "", "| Bereich | Abgedeckt | Anteil |", "|---|---|---|"
+            foreach ($area in $areas.Keys | Sort-Object) {
+              $lines = $areas[$area].Count
+              $covered = ($areas[$area].Values | Where-Object { $_ }).Count
+              $percent = if ($lines -gt 0) { [math]::Round(100 * $covered / $lines) } else { 0 }
+              Write-Output "::notice title=Coverage $area::$covered von $lines Zeilen ($percent %)"
+              $summary += "| $area | $covered von $lines | $percent % |"
+            }
+          }
+
+          $summary -join "`n" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+
+      - name: App veröffentlichen
+        run: dotnet publish SchulApp.csproj --configuration Release --runtime win-x64 --self-contained false --output publish
+
+      - name: Veröffentlichte App als Download bereitstellen
+        uses: actions/upload-artifact@v4
+        with:
+          name: SchulApp-win-x64
+          path: publish
+
+      - name: Veröffentlichte App starten
+        shell: pwsh
+        run: |
+          # Starts the published app like a user would, with an empty database. After
+          # 20 seconds the window must still be open and schulapp.db must exist with
+          # the tables and sample data.
+          $app = Start-Process -FilePath publish\SchulApp.exe -WorkingDirectory publish -PassThru
+          Start-Sleep -Seconds 20
+          $app.Refresh()
+
+          if ($app.HasExited) {
+            Write-Output "::error title=App-Start::Die App hat sich nach dem Start beendet (Exit-Code $($app.ExitCode))."
+            exit 1
+          }
+
+          $title = $app.MainWindowTitle
+          $database = Get-Item publish\schulapp.db -ErrorAction SilentlyContinue
+          Stop-Process -Id $app.Id -Force
+
+          if (-not $database -or $database.Length -eq 0) {
+            Write-Output "::error title=App-Start::Die Datenbank schulapp.db wurde nicht angelegt."
+            exit 1
+          }
+
+          Write-Output "::notice title=App-Start::Fenster '$title' nach 20 s offen, schulapp.db angelegt ($($database.Length) Bytes)."
