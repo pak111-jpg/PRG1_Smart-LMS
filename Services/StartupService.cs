@@ -9,10 +9,10 @@ namespace SchulApp.Services;
 /// </summary>
 public class StartupService
 {
-    private readonly IRepository<Subject> _subjectRepository;
-    private readonly IRepository<Document> _documentRepository;
+    private readonly ISubjectRepository _subjectRepository;
+    private readonly IDocumentRepository _documentRepository;
 
-    public StartupService(IRepository<Subject> subjectRepository, IRepository<Document> documentRepository)
+    public StartupService(ISubjectRepository subjectRepository, IDocumentRepository documentRepository)
     {
         _subjectRepository = subjectRepository;
         _documentRepository = documentRepository;

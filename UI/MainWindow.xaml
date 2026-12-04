@@ -1,6 +1,7 @@
 <Window x:Class="SchulApp.UI.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:SchulApp.UI.Controls"
         Title="SchulApp – Dokumente und Fristen"
         Height="860" Width="1340" MinHeight="720" MinWidth="1120"
         WindowStartupLocation="CenterScreen"
@@ -50,6 +51,31 @@
             <!-- ===================== Header bar ===================== -->
             <StackPanel Grid.Row="0">
 
+                <!-- ===================== Menu ===================== -->
+                <Menu Background="White" FontSize="12.5" Padding="20,3,20,2">
+                    <MenuItem Header="_Datei">
+                        <MenuItem Header="_Aktualisieren" Click="MnuRefresh_Click"/>
+                        <Separator/>
+                        <MenuItem Header="_Beenden" Click="MnuExit_Click"/>
+                    </MenuItem>
+                    <MenuItem Header="_Fach">
+                        <MenuItem Header="_Neues Fach" Click="MnuNewSubject_Click"/>
+                        <MenuItem Header="Fach _bearbeiten…" Click="BtnEditSubject_Click"/>
+                        <MenuItem Header="Fach _löschen" Click="BtnDeleteSubject_Click"/>
+                    </MenuItem>
+                    <MenuItem Header="D_okument">
+                        <MenuItem Header="_Neues Dokument" Click="MnuNewDocument_Click"/>
+                        <MenuItem Header="Ausgewähltes Dokument _bearbeiten…" Click="MnuEditDocument_Click"/>
+                        <MenuItem Header="_Datei des ausgewählten Dokuments öffnen" Click="MnuOpenFile_Click"/>
+                        <MenuItem Header="_Alle Dokumente…" Click="MnuAllDocuments_Click"/>
+                    </MenuItem>
+                    <MenuItem Header="_Auswertung">
+                        <MenuItem Header="_Abgabestand pro Fach…" Click="MnuStatistics_Click"/>
+                    </MenuItem>
+                    <MenuItem Header="_Hilfe">
+                        <MenuItem Header="_Über SchulApp" Click="MnuAbout_Click"/>
+                    </MenuItem>
+                </Menu>
 
             <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
                 <Grid Height="64" Margin="28,0">
@@ -205,8 +231,17 @@
                                 <TextBlock x:Name="TxtSubjectSubtitle" Style="{StaticResource SecondaryText}"
                                            Text="Kein Fach ausgewählt" Margin="0,2,0,0"/>
                             </StackPanel>
-                            <TextBlock x:Name="TxtDocumentCount" Style="{StaticResource SecondaryText}"
-                                       HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                            <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top">
+                                <TextBlock x:Name="TxtDocumentCount" Style="{StaticResource SecondaryText}"
+                                           HorizontalAlignment="Right"/>
+                                <!-- Submission progress of the selected subject: submitted / all documents -->
+                                <ProgressBar x:Name="PrgSubmission" Width="170" Height="6" Margin="0,6,0,0"
+                                             Minimum="0" Maximum="1" Value="0"
+                                             BorderThickness="0"
+                                             Background="{StaticResource Line}"
+                                             Foreground="{StaticResource Green}"
+                                             Visibility="Collapsed"/>
+                            </StackPanel>
                         </Grid>
 
                         <Grid Grid.Row="1">
@@ -335,70 +370,8 @@
                         </Grid>
 
                         <!-- Input form as a user control -->
-                        <!-- Input form for a new document -->
-                        <Border Grid.Row="2" Margin="0,14,0,0" Background="{StaticResource Fill}" CornerRadius="12"
-                                Padding="14">
-                            <StackPanel>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="10"/>
-                                        <ColumnDefinition Width="170"/>
-                                        <ColumnDefinition Width="10"/>
-                                        <ColumnDefinition Width="150"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <StackPanel Grid.Column="0">
-                                        <TextBlock Text="TITEL" Style="{StaticResource FieldLabel}"/>
-                                        <TextBox x:Name="TxtDocumentTitle" Style="{StaticResource Field}"
-                                                 KeyDown="TxtDocumentTitle_KeyDown"/>
-                                    </StackPanel>
-
-                                    <StackPanel Grid.Column="2">
-                                        <TextBlock Text="TYP" Style="{StaticResource FieldLabel}"/>
-                                        <Border Style="{StaticResource FieldFrame}">
-                                            <ComboBox x:Name="CmbType" BorderThickness="0" Background="Transparent"
-                                                      FontSize="13" VerticalContentAlignment="Center"
-                                                      SelectedIndex="0"/>
-                                        </Border>
-                                    </StackPanel>
-
-                                    <StackPanel Grid.Column="4">
-                                        <TextBlock Text="FRIST (OPTIONAL)" Style="{StaticResource FieldLabel}"/>
-                                        <Border Style="{StaticResource FieldFrame}">
-                                            <DatePicker x:Name="DpDueDate" BorderThickness="0"
-                                                        Background="Transparent" FontSize="13"
-                                                        VerticalContentAlignment="Center"
-                                                        DateValidationError="DpDueDate_DateValidationError"/>
-                                        </Border>
-                                    </StackPanel>
-                                </Grid>
-
-                                <Grid Margin="0,12,0,0">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="10"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="10"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <StackPanel Grid.Column="0">
-                                        <TextBlock Text="DATEIPFAD (OPTIONAL)" Style="{StaticResource FieldLabel}"/>
-                                        <TextBox x:Name="TxtFilePath" Style="{StaticResource Field}"/>
-                                    </StackPanel>
-
-                                    <Button x:Name="BtnChooseFile" Grid.Column="2" Content="Datei wählen"
-                                            Style="{StaticResource ButtonSecondary}" VerticalAlignment="Bottom"
-                                            Click="BtnChooseFile_Click"/>
-
-                                    <Button x:Name="BtnAddDocument" Grid.Column="4"
-                                            Content="Dokument ablegen"
-                                            Style="{StaticResource ButtonPrimary}" VerticalAlignment="Bottom"
-                                            Click="BtnAddDocument_Click"/>
-                                </Grid>
-                            </StackPanel>
-                        </Border>
+                        <controls:DocumentInput x:Name="InputForm" Grid.Row="2" Margin="0,14,0,0"
+                                                  SubmitRequested="InputForm_SubmitRequested"/>
                     </Grid>
                 </Border>
 

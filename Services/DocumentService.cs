@@ -8,7 +8,7 @@ namespace SchulApp.Services;
 
 /// <summary>
 /// Business logic around documents: filing, editing, the due date overview and the
-/// core process "mark as submitted". Knows only the interface IRepository
+/// core process "mark as submitted". Knows only the interface IDocumentRepository
 /// from the data access layer; the mapping to DTOs is done by the DocumentMapper.
 /// </summary>
 public class DocumentService
@@ -24,13 +24,11 @@ public class DocumentService
     public static readonly DateTime EarliestDueDate = new(2000, 1, 1);
     public static readonly DateTime LatestDueDate = new(2099, 12, 31);
 
-    private readonly IRepository<Document> _repository;
-    private readonly IRepository<Subject> _subjectRepository;
+    private readonly IDocumentRepository _repository;
 
-    public DocumentService(IRepository<Document> repository, IRepository<Subject> subjectRepository)
+    public DocumentService(IDocumentRepository repository)
     {
         _repository = repository;
-        _subjectRepository = subjectRepository;
     }
 
     /// <summary>The types offered when filing a document.</summary>
@@ -42,36 +40,22 @@ public class DocumentService
     /// <summary>All documents of a subject: open ones first, then by due date, then by title.</summary>
     public List<DocumentDto> GetBySubject(int subjectId)
     {
-        List<Document> documents = _repository.GetAll()
-            .Where(document => document.SubjectId == subjectId)
-            .OrderBy(document => document.IsSubmitted)
-            .ThenBy(document => !document.HasDueDate)
-            .ThenBy(document => document.DueDate)
-            .ThenBy(document => document.Title, StringComparer.CurrentCultureIgnoreCase)
-            .ToList();
+        return ToDtos(_repository.GetBySubject(subjectId));
+    }
 
-        return ToDtos(documents);
+    /// <summary>Due date overview: open documents with a due date, ascending by due date.</summary>
+    public List<DocumentDto> GetOpenDueDates()
+    {
+        return ToDtos(_repository.GetOpenDueDates());
     }
 
     /// <summary>
-    /// Due date overview: open documents with a due date, ascending by due date.
-    /// The list shows the subject name, so every document gets its subject assigned.
+    /// Overview of all documents across all subjects - searched, filtered and
+    /// sorted. An empty search text means "do not restrict by title".
     /// </summary>
-    public List<DocumentDto> GetOpenDueDates()
+    public List<DocumentDto> Search(string? searchText, DocumentFilter filter, DocumentSortOrder sortOrder)
     {
-        List<Document> documents = _repository.GetAll()
-            .Where(document => !document.IsSubmitted && document.HasDueDate)
-            .OrderBy(document => document.DueDate)
-            .ToList();
-
-        List<Subject> subjects = _subjectRepository.GetAll();
-
-        foreach (Document document in documents)
-        {
-            document.Subject = subjects.FirstOrDefault(subject => subject.Id == document.SubjectId);
-        }
-
-        return ToDtos(documents);
+        return ToDtos(_repository.Search(searchText?.Trim() ?? string.Empty, filter, sortOrder));
     }
 
     public int CountOpen(List<DocumentDto> documents)
@@ -185,9 +169,8 @@ public class DocumentService
 
     private void SetSubmitted(int documentId, bool isSubmitted)
     {
-        Document document = LoadExisting(documentId);
-        document.IsSubmitted = isSubmitted;
-        _repository.Update(document);
+        if (!_repository.SetSubmitted(documentId, isSubmitted))
+            throw new ValidationException(MessageDocumentNotFound);
     }
 
     private Document LoadExisting(int documentId)
