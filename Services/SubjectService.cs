@@ -6,7 +6,7 @@ namespace SchulApp.Services;
 
 /// <summary>
 /// Business logic around subjects: rules and workflow control.
-/// Knows only the interface IRepository from the data access layer; the
+/// Knows only the interface ISubjectRepository from the data access layer; the
 /// mapping to DTOs is done by the SubjectMapper.
 /// </summary>
 public class SubjectService
@@ -17,32 +17,19 @@ public class SubjectService
     public const string MessageNameMissing = "Gib zuerst einen Fachnamen ein.";
     public const string MessageSubjectNotFound = "Dieses Fach gibt es nicht mehr.";
 
-    private readonly IRepository<Subject> _repository;
-    private readonly IRepository<Document> _documentRepository;
+    private readonly ISubjectRepository _repository;
 
-    public SubjectService(IRepository<Subject> repository, IRepository<Document> documentRepository)
+    public SubjectService(ISubjectRepository repository)
     {
         _repository = repository;
-        _documentRepository = documentRepository;
     }
 
-    /// <summary>
-    /// All subjects alphabetically, as DTOs for display. The list shows how many
-    /// documents a subject has, so every subject gets its documents assigned first.
-    /// </summary>
+    /// <summary>All subjects alphabetically, as DTOs for display.</summary>
     public List<SubjectDto> GetAll()
     {
-        List<Subject> subjects = _repository.GetAll();
-        List<Document> documents = _documentRepository.GetAll();
-
-        foreach (Subject subject in subjects)
-        {
-            subject.Documents = documents
-                .Where(document => document.SubjectId == subject.Id)
-                .ToList();
-        }
-
-        return subjects.Select(SubjectMapper.ToDto).ToList();
+        return _repository.GetAllWithDocuments()
+            .Select(SubjectMapper.ToDto)
+            .ToList();
     }
 
     /// <summary>
@@ -104,20 +91,10 @@ public class SubjectService
         if (normalizedName.Length > MaxNameLength)
             throw new ValidationException($"Der Fachname darf höchstens {MaxNameLength} Zeichen lang sein.");
 
-        if (NameExists(normalizedName, exceptId))
+        if (_repository.NameExists(normalizedName, exceptId))
             throw new ValidationException($"Das Fach \"{normalizedName}\" gibt es bereits.");
 
         return normalizedName;
-    }
-
-    /// <summary>
-    /// Names are stored in upper case, so a plain comparison is enough. The subject
-    /// with the id exceptId does not count - it may keep its own name when edited.
-    /// </summary>
-    private bool NameExists(string normalizedName, int exceptId)
-    {
-        return _repository.GetAll()
-            .Any(subject => subject.Id != exceptId && subject.Name == normalizedName);
     }
 
     /// <returns>The trimmed teacher, or an empty text.</returns>

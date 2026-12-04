@@ -1,36 +1,27 @@
 # K0 - KI-gestützte App-Erstellung: KI-Protokoll
 
-> Hinweis: Der Starter-Prompt in Abschnitt 2 steht so da, wie er für K0 formuliert war
-> (deutsch). Der Code verwendet heute englische Bezeichner.
-
-Dieses Dokument deckt K0 (B1-B5) ab.
-
-> Hinweis zum Stand: Der ursprüngliche K0-Code (Code-Behind + ADO.NET mit
-> `Microsoft.Data.Sqlite`) wurde in K1 in Schichten aufgeteilt und in K2 auf
-> EF Core umgestellt. Der K0-Stand ist in der Git-Historie nachvollziehbar
-> (erster Upload und die Commits vor `feature/k1-schichten`).
+Deckt K0 (B1-B5) und die Zusatzeinheit K0-Z (A1-A3) ab. Der ursprüngliche K0-Code
+(Code-Behind + ADO.NET) ist in der Git-Historie sichtbar (Commit `a2d888d`); die
+Bezeichner in diesem Dokument sind die heutigen, englischen.
 
 ## 1. App-Idee (B1)
 
 **SchulApp - Dokumente und Fristen:** Schulunterlagen pro Fach ablegen und
 Abgabefristen im Blick behalten.
 
-| Punkt            | Umsetzung                                                                 |
-|------------------|---------------------------------------------------------------------------|
-| Entität 1        | Fach - heute Klasse `Subject` (Id, Name, Teacher, CreatedAt)              |
-| Entität 2        | Dokument - heute Klasse `Document` (Id, Title, Type, FilePath, DueDate, IsSubmitted, SubjectId) |
-| 1:N-Beziehung    | Ein Fach hat mehrere Dokumente; Fremdschlüssel `SubjectId` in `Document`  |
-| Kernprozess      | Dokument als abgegeben markieren (und zurücknehmen)                       |
-| Sichtbarer Effekt| Haken, grüne Zeile, Status-Text; das Dokument fällt aus "Offene Fristen"; überfällige Dokumente werden rot markiert und oben gezählt |
-| Nutzwert         | Übersicht über alle offenen Abgaben über alle Fächer, sortiert nach Datum |
+| Punkt | Umsetzung |
+|-------|-----------|
+| Entität 1 | Fach - Klasse `Subject` (Id, Name, Teacher, CreatedAt) |
+| Entität 2 | Dokument - Klasse `Document` (Id, Title, Type, FilePath, DueDate, IsSubmitted, SubjectId) |
+| 1:N-Beziehung | Ein Fach hat mehrere Dokumente; Fremdschlüssel `SubjectId` in `Document` |
+| Kernprozess | Dokument als abgegeben markieren (und zurücknehmen) |
+| Sichtbarer Effekt | Haken, grüne Zeile, Status-Text; das Dokument fällt aus "Offene Fristen"; überfällige Dokumente sind rot und werden oben gezählt |
 
 ## 2. Angepasster Starter-Prompt (B1)
 
-Ausgangspunkt war der Kern-Prompt aus den K0-Unterlagen (Abschnitt 3.1). Wir haben ihn
-unverändert übernommen und nur die Stellen in eckigen Klammern auf unsere App angepasst.
-Die ausgefüllte Fassung haben wir damals nicht gespeichert; der folgende Text ist die
-Vorlage mit unseren Angaben, rekonstruiert aus dem ersten Commit (`a2d888d`): Tabellen,
-Spalten und Workflow entsprechen dem, was dort in `DbInitializer.cs` steht.
+Der Kern-Prompt aus den K0-Unterlagen (Abschnitt 3.1), eckige Klammern auf unsere App
+angepasst. Die ausgefüllte Fassung haben wir damals nicht gespeichert; der Text ist aus
+dem ersten Commit (`a2d888d`) rekonstruiert.
 
 ```text
 Erstelle eine WPF Desktop-Applikation in C# mit .NET 10 mit folgenden Anforderungen:
@@ -69,28 +60,75 @@ Struktur:
 
 ## 3. KI-Protokoll (B1, B5)
 
-Pro Eintrag: Kernfrage, was die KI geliefert hat, was gut war bzw. korrigiert
-werden musste, was wir gelernt haben.
-
 | Nr | Thema | Prompt (Kernfrage) | Was die KI geliefert hat | Gut / korrigiert | Gelernt |
 |----|-------|--------------------|--------------------------|------------------|---------|
-| 1  | Starter-Prompt (K0, August 2026) | Der Kern-Prompt aus den K0-Unterlagen (Abschnitt 3.1), eckige Klammern auf unsere App angepasst - siehe Abschnitt 2. Verwendet wurde Claude. | Die erste lauffähige Version, hochgeladen am 21.08.2026 in einem Commit (`a2d888d`): `MainWindow.xaml(.cs)`, `DbInitializer.cs`, die Datenklassen `Fach` und `Dokument` und je eine Repository-Klasse mit SQL. | Ob am ersten Ergebnis der KI etwas korrigiert werden musste, wurde im August nicht festgehalten. Sichtbar ist im ersten Commit nur das Resultat: Die Vorgaben aus dem Prompt (Code-Behind, kein ORM, parametrisierte SQL-Abfragen) sind eingehalten. | Ohne Protokoll lässt sich später nicht mehr belegen, was die KI geliefert und was wir geändert haben. Seither führen wir das Protokoll laufend mit. |
-| 2  | K0 abschliessen (Claude Code) | "Arbeite nach den K-Punkten, stelle unser Projekt anhand der Unterlagen fertig, fange bei K0 an." | Abgleich des Projekts mit K0: Basis B2-B4 war erfüllt; offen war das KI-Protokoll. | Gut: Die KI hat zuerst den Ist-Stand geprüft statt neu zu generieren. Korrigiert: Wir hatten vergessen, vorher einen Branch anzulegen, und haben ihn nachträglich erstellt. | Zuerst abgleichen, was schon erfüllt ist. Und: Branch anlegen, bevor die Arbeit beginnt. |
-| 3  | Komplexität hinterfragen (03.12.2026, Claude Code, nachgetragen aus der LB1) | "ist der ganze code doch viel zu complex aufgebaut, wir könnten das doch viel einfacher mache [...] ist eine einfach crud app verlangt von uns oder?" und danach: "nimme alles weg was nicht erwartet wird von uns" | Eine Aufstellung, was Pflicht ist (drei Schichten, Repository mit Interfaces, DTOs, Unit Tests) und was darüber hinausging. Danach der Rückbau: Context-Factory, `IDbInitializer`, Integrationstests, UI-Tests und CI entfernt, Fachnamen einheitlich gross gespeichert, die Fenster in den Ordner `UI/` verschoben. | Nicht gut: Die KI hatte in der LB1-Überarbeitung auf den Auftrag "so dass wir alle Punkte bekommen" deutlich mehr gebaut, als verlangt war, und wir hatten es übernommen, ohne jede Änderung durchzugehen. Selbst korrigiert: Wir haben den Umfang hinterfragt, die Änderungen Schritt für Schritt durchgesehen und entschieden, was bleibt. Gut: Auf Nachfrage hat die KI Pflicht und Zusatz sauber getrennt und auch gesagt, was der Rückbau kostet (weniger automatische Tests). | Wer der KI blind das Ja gibt, steht am Ende mit einem viel zu komplexen Produkt da. Es lohnt sich, jeden Vorschlag zu hinterfragen und die Änderungen durchzugehen, bevor man sie übernimmt. |
-| 4  | Migrations neu aufsetzen (03.12.2026, Claude Code) | "lösche alle migrationen wir wollen mit einer leeren db anfangen" | Alle bisherigen Migrations gelöscht und durch eine einzige ersetzt (`InitialCreate`); sie legt die Tabellen `Subject` und `Document` mit Fremdschlüssel und Indizes an. Hinweis in der Doku, dass eine `schulapp.db` aus einem älteren Stand gelöscht werden muss. | Korrigiert: Die KI hatte in die Doku geschrieben, etwas sei von Hand geprüft worden, das nicht geprüft war, und ein falsches Datum verwendet. Beides wurde berichtigt, die Migration bekam das richtige Datum im Namen. | Was die KI in die Doku schreibt, muss man gegenlesen: Sie hatte etwas als geprüft beschrieben, das nicht geprüft war. |
-| 5  | Vertiefungen entfernen (04.12.2026, Claude Code) | "nimm alle vertiefungen raus, raus aus der doku und raus aus dem code" | Die freiwilligen Vertiefungen aus K0-Z, K2, K3 und K4 aus Code und Doku entfernt; die Basis-Aufgaben bleiben erfüllt. Die Tests, die nur mit den entfernten Teilen liefen, fielen weg (40 Tests statt 83). | Nicht gut: Nach dem Auftrag aus Eintrag 3 ("nimme alles weg was nicht erwartet wird von uns") hatte die KI die Vertiefungen im Code gelassen. Wir mussten es ein zweites Mal und ausdrücklich sagen. Gut: Danach wurden Code und Doku zusammen angepasst, und die App wurde nach dem Umbau gestartet und geprüft. | Die KI setzt einen Auftrag nicht immer vollständig um. Nach jedem Schritt prüfen, ob wirklich alles gemacht ist, was man gesagt hat. |
+| 1 | Starter-Prompt (August 2026, Claude) | Der Starter-Prompt aus Abschnitt 2. | Die erste lauffähige Version (`a2d888d`): Hauptfenster, `DbInitializer`, zwei Datenklassen und je eine Repository-Klasse mit SQL. | Die Vorgaben (Code-Behind, kein ORM, parametrisierte SQL-Abfragen) sind eingehalten. Ob wir korrigieren mussten, haben wir damals nicht festgehalten. | Ohne Protokoll lässt sich später nicht belegen, was die KI geliefert und was wir geändert haben. Seither führen wir es laufend. |
+| 2 | K0 abschliessen (Claude Code) | "Arbeite nach den K-Punkten, stelle unser Projekt anhand der Unterlagen fertig, fange bei K0 an." | Abgleich mit K0/K0-Z: B2-B4 erfüllt, offen waren KI-Protokoll und K0-Z. | Gut: zuerst den Ist-Stand geprüft statt neu generiert. Korrigiert: Wir hatten keinen Branch angelegt ("wir hätten zuerst die branchen erstellen müssen gebe mir die commands die ich ausführen soll / wir nutzten git conventional als commit rules"). Die Befehle haben wir selbst ausgeführt. | Zuerst abgleichen, was erfüllt ist. Branch anlegen, bevor die Arbeit beginnt. |
+| 3 | ProgressBar und Menu (A2) | Teil von Nr. 2: zwei weitere Steuerelemente, die zum Workflow passen und echte Daten verwenden. | `ProgressBar` "Abgabe-Fortschritt" (abgegeben / alle Dokumente des Fachs) und `Menu` mit Click-Handlern im Code-Behind. | Gut: Beide Steuerelemente hängen an echten Daten bzw. Aktionen. Korrigiert werden musste nichts. | Eine `ProgressBar` braucht nur `Maximum` und `Value`; sie wird nach jeder Änderung zusammen mit der Dokumentenliste neu gesetzt. |
+| 4 | UserControl (A3) | Teil von Nr. 2: Eingabemaske von Entität 2 in ein UserControl umbauen. | Das UserControl `DocumentInput`; Styles von `Window.Resources` nach `App.xaml` verschoben. | Gut: Die KI hat begründet, weshalb die Styles nach `App.xaml` mussten (ein UserControl findet die Ressourcen des Fensters nicht). Später korrigiert: abgekürzte Namen (`DokEingabe`) in K4 ausgeschrieben. | Ein UserControl gibt seine Eingaben über Eigenschaften und ein eigenes Ereignis nach aussen; das Fenster greift nicht auf dessen Textfelder zu. |
+| 5 | Dokumentation prüfen und kürzen (04.12.2026, Claude Code) | "halte die dokumentation so kurz wie geht und nur alles was relevant ist alles was ueberfluessig ist kann raus und was nicht benotigt wird fuer die bewertung" und auf die Rückfrage der KI, wie weit sie streichen soll: "mache es so wie es vom dozent verlangt wird" | Die KI hat in den Unterlagen K0 bis K5 nachgeschlagen, was jede Aufgabe schriftlich verlangt, und die Dokumentation darauf reduziert (von rund 13'000 auf 7'100 Wörter). Danach Links geprüft und die Tests laufen lassen. | Nicht gut: Die Doku war über die Wochen viel zu lang geworden, weil die KI jede Änderung als Entstehungsgeschichte dazugeschrieben hatte ("in K2 hiess die Klasse ...", alte Testzahlen). Gut: Vor dem Löschen hat sie nachgefragt statt geraten, und sie hat die Kapitel-Dateien behalten, weil jedes Kapitel ein fortgeführtes KI-Protokoll verlangt. | Eine Doku soll den heutigen Stand zeigen und das, was verlangt ist. Die Geschichte steht im Git-Verlauf. |
 
-**Selbstbewertung (B5):** Was hat die KI gut gemacht, wo mussten wir korrigieren?
+**Selbstbewertung (B5):** Gut war die KI dort, wo sie bestehenden Code als Ausgangspunkt
+hatte: Sie hat zuerst abgeglichen, was erfüllt ist, und die Vorgaben der Unterlagen
+eingehalten. Korrigieren mussten wir vor allem den Ablauf (fehlender Branch, Eintrag 2)
+und den Umfang: Die KI schreibt eher zu viel als zu wenig (Eintrag 5). Es lohnt sich,
+ihre Ergebnisse zu hinterfragen, bevor man sie übernimmt.
 
-Gut war die KI dort, wo sie bestehenden Code als Ausgangspunkt hatte: Sie hat zuerst
-abgeglichen, was erfüllt ist, und die Vorgaben der Unterlagen eingehalten (kein MVVM,
-kein ORM in K0). Korrigieren mussten wir vor allem den Ablauf, nicht den Code: Der Branch
-fehlte zu Beginn. Für die ursprüngliche K0-Entwicklung im August können wir die
-Korrekturen nicht mehr belegen, weil wir damals kein Protokoll geführt haben.
+## 4. K0-Z A1 - Analyse der eigenen App
 
-Nicht gut war die KI beim Umfang: Sie baut eher zu viel als zu wenig. Wenn man ihr blind
-das Ja gibt, steht man am Ende mit einem viel zu komplexen Produkt da. Bei der LB1 hatten
-wir eine Context-Factory, Integrations- und UI-Tests und eine CI im Projekt, die niemand
-verlangt hatte. Das haben wir
-selber gebessert: Wir sind die Änderungen durchgegangen, haben nachgefragt, was wirklich
-verlangt ist, und den Rest wieder entfernt (Eintrag 3). Dieses Hinterfragen lohnt sich.
+- **Layoutelemente:** `Grid` (Grundraster, drei Spalten Fächer / Dokumente / Fristen),
+  `StackPanel` (stapelt Feldtitel und Textfeld), `Border` (Karten), `ScrollViewer`
+  (Fristenliste).
+- **Steuerelemente:** `ListBox` (`LstSubjects`), `DataGrid` (`GrdDocuments`), `TextBox`,
+  `Button`, `ProgressBar` (`PrgSubmission`), `Menu`; im UserControl `ComboBox` und
+  `DatePicker`.
+
+| Ereignis | Registrierung | Handler |
+|----------|---------------|---------|
+| Klick auf "Fach anlegen" | XAML-Attribut `Click="BtnAddSubject_Click"` | `BtnAddSubject_Click` in `MainWindow.xaml.cs` |
+| Auswahl in der Fächerliste | XAML-Attribut `SelectionChanged="LstSubjects_SelectionChanged"` | lädt die Dokumente des gewählten Fachs |
+
+**Start des Fensters:** `App.xaml.cs` erzeugt in `OnStartup` Repositories und Services,
+übergibt sie dem Konstruktor von `MainWindow` und ruft `Show()` auf. Der Konstruktor ruft
+`InitializeComponent()` auf; danach stehen alle Steuerelemente mit `x:Name` als Felder
+zur Verfügung. In `Window_Loaded` wird die Datenbank vorbereitet
+(`StartupService.Initialize()`), dann `LoadSubjects()` und `LoadDueDates()`.
+
+**Zugriff über `x:Name`:** `LstSubjects.ItemsSource = subjects;` in `LoadSubjects()`.
+
+**Erkenntnisse:** Bekannt waren uns die Steuerelemente und dass ein Button über `Click`
+eine Methode im Code-Behind aufruft. Neu war, wie viel im XAML ohne eigenen Code
+passiert: Die Farbe einer Zeile setzt ein `DataTrigger`, und der Text eines Buttons
+wechselt über einen Style-Trigger zwischen "Abgeben" und "Zurücknehmen". Neu war auch,
+woher ein Handler in einer Tabellenzeile weiss, welches Dokument gemeint ist: über den
+`DataContext` des angeklickten Buttons. Das Fenster ändert nie einzelne Zeilen, sondern
+lädt nach jeder Aktion die Listen neu. Überrascht hat uns, dass ein UserControl die
+Styles des Fensters nicht findet und sie deshalb in `App.xaml` liegen müssen.
+
+## 5. K0-Z A2 - Weitere Steuerelemente
+
+| Steuerelement | Wo | Daten / Aktion |
+|---------------|----|----------------|
+| `ProgressBar` (`PrgSubmission`) | Kopf der Dokumente-Karte | Anteil abgegebener Dokumente des gewählten Fachs; reagiert sofort auf "Abgeben", Hinzufügen und Löschen |
+| `Menu` | oberster Fensterrand | Datei (Aktualisieren, Beenden), Fach (Neu, Bearbeiten, Löschen), Dokument (Neu, Bearbeiten, Datei öffnen, Alle Dokumente), Auswertung, Hilfe |
+| `ComboBox`, `DatePicker` | Eingabemaske Dokument | Typ und Abgabefrist, werden gespeichert |
+
+## 6. K0-Z A3 - Eigenes UserControl
+
+Die Eingabemaske für Dokumente liegt in `UI/Controls/DocumentInput.xaml` und wird im
+Hauptfenster und im Dialog "Dokument bearbeiten" verwendet:
+
+```xml
+<controls:DocumentInput x:Name="InputForm" SubmitRequested="InputForm_SubmitRequested"/>
+```
+
+Was sich gegenüber einem Fenster ändert:
+
+- **Klassendeklaration:** `public partial class DocumentInput : UserControl` statt `: Window`.
+- **XAML-Wurzelelement:** `<UserControl x:Class="SchulApp.UI.Controls.DocumentInput">`
+  statt `<Window>`; `Title`, `Height` und `Width` entfallen.
+- **Einbindung:** Namespace `xmlns:controls="clr-namespace:SchulApp.UI.Controls"`.
+- **Kommunikation:** Das Fenster verwendet Eigenschaften (`DocumentTitle`, `DueDate`,
+  `IsSubmitEnabled`, ...), Methoden (`SetTypes()`, `ShowValues()`, `Clear()`) und das
+  Ereignis `SubmitRequested`. Gespeichert wird im Fenster über `DocumentService`; das
+  UserControl enthält nur UI-Logik.

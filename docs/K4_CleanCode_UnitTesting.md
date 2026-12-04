@@ -1,127 +1,135 @@
 # K4 - Clean Code und Unit Testing
 
-> Hinweis: Dieses Dokument verwendet die heutigen, englischen Bezeichner. Während K4 waren
-> die Namen deutsch.
-
-Die Architektur aus K3 ist unverändert. In K4 wurde der Code nach der
-Clean-Code-Checkliste überarbeitet und sein Verhalten mit Unit Tests abgesichert.
+Der Code wurde nach der Clean-Code-Checkliste überarbeitet und sein Verhalten mit Unit
+Tests abgesichert. In K4 waren die Namen noch deutsch; die Tabelle zeigt die Änderung von
+damals und den heutigen englischen Namen.
 
 ## B1 - Code-Review
 
 ### Naming
 
-Die Tabelle zeigt, was in K4 geändert wurde (damals mit deutschen Namen), und wie die
-Stelle heute heisst.
-
-| Vor K4 | Nach K4 | Heute (englisch) | Regel |
-|--------|---------|------------------|-------|
+| Vor K4 | Nach K4 | Heute | Regel |
+|--------|---------|-------|-------|
 | `Status(...)`, `Hinweis(...)`, `Fehler(...)` | `ZeigeStatus`, `ZeigeHinweis`, `ZeigeFehler` | `ShowStatus`, `ShowHint`, `ShowError` | Methoden sind Verben |
-| `BeispieldatenAnlegen()` | `LegeBeispieldatenAn()` | `CreateSampleData()` | einheitliche Verbform |
-| `neuerStatus` | `istNeuAbgegeben` | `isNowSubmitted` | bool beginnt mit ist/hat (is/has) |
-| `TxtDokTitel` | `TxtDokumentTitel` | `TxtDocumentTitle` | keine Abkürzungen |
-| `prg`, `ism`, `lds` | `programmierenId`, `sicherheitId`, `datenstrukturenId` | `programmingId`, `securityId`, `dataStructuresId` | aussagekräftig, keine Abkürzungen |
-| `d`, `f`, `t` in Lambdas und Methoden | `dokument`, `fach`, `bereinigt` | `document`, `subject`, `trimmed` | aussagekräftig statt kurz |
+| `KannAblegen`, `neuerStatus` | `IstAblegenMoeglich`, `istNeuAbgegeben` | `IsSubmitEnabled`, `isNowSubmitted` | bool beginnt mit ist/hat (is/has) |
+| `DokEingabe`, `TxtDokTitel` | `Eingabemaske`, `TxtDokumentTitel` | `InputForm`, `TxtDocumentTitle` | keine Abkürzungen |
+| `d`, `f`, `t` in Lambdas | `dokument`, `fach`, `bereinigt` | `document`, `subject`, `trimmed` | aussagekräftig statt kurz |
+| `Hinzufuegen` neben `GetAll` | - | alles englisch | keine gemischte Sprache |
 
-Kommentare nach Zusatzblatt: Abschnittsbanner (`// ---------- READ ----------`,
-`// ==================== Fächer ====================`) entfernt, am Zeilenende
-angehängte Kommentare auf eine eigene Zeile davor verschoben, öffentliche Methoden mit
-XML-Kommentaren (`<returns>`, `<exception>`) ergänzt.
-
-Bewusst belassen:
-
-- **Präfixe an Steuerelementen** (`TxtStatus`, `BtnDeleteSubject`, `LstSubjects`): Sie
-  bezeichnen die Art des Steuerelements, nicht einen Datentyp, und unterscheiden z. B.
-  `TxtSubjectCount` (Anzeige) von einer Zahl `subjectCount`.
-
-In K4 noch offen, mit der Umstellung auf Englisch erledigt:
-
-- **Gemischte Sprache:** `Get...`, `Add`, `Update`, `Delete` aus `IRepository<T>` standen
-  neben deutschen Namen wie `Hinzufuegen`. Heute ist alles englisch.
-- **`Abgegeben` (bool ohne ist/hat):** Der Name war gleichzeitig der Spaltenname in der
-  Datenbank. Heute heissen Eigenschaft und Spalte `IsSubmitted`.
+Bewusst belassen: Präfixe an Steuerelementen (`TxtStatus`, `LstSubjects`). Sie bezeichnen
+die Art des Steuerelements und unterscheiden z. B. `TxtSubjectCount` (Anzeige) von einer
+Zahl `subjectCount`.
 
 ### Magic Numbers und Magic Strings
 
 | Wert | Wo vorher | Jetzt |
 |------|-----------|-------|
-| `"yyyy-MM-dd"` | DocumentService, StartupService, DocumentRepository (3x) | `Document.DueDateFormat` |
-| `"yyyy-MM-dd HH:mm:ss"` | SubjectService, SubjectRepository (2x) | `Subject.CreatedAtFormat` |
-| `"Auftrag"`, `"Prüfung"` | XAML der Eingabemaske, DocumentService, StartupService | Klasse `DocumentTypes` (inkl. `Default` und `All`); die ComboBox wird daraus gefüllt. |
-| `"–"` | DocumentService | `DisplayTexts.NoValue` |
-| `"✓"`, `"○"`, `"Abgegeben"`, `"Offen"`, `"dd.MM.yyyy"` | Mapping im DocumentService | Konstanten in `DocumentMapper` |
-| `"Keine Lehrperson"`, `"?"`, `2` (Anzahl Initialen) | Mapping im SubjectService | Konstanten in `SubjectMapper` |
-
-### DRY
-
-- "1 Dokument" / "n Dokumente" stand an drei Stellen. Jetzt:
-  `DisplayTexts.DocumentCount(count)`. Dabei ist ein Anzeigefehler verschwunden:
-  Der Kopf der Dokumentenliste zeigte "1 Dokumente".
+| `"yyyy-MM-dd"` | drei Klassen | `Document.DueDateFormat` |
+| `"yyyy-MM-dd HH:mm:ss"` | zwei Klassen | `Subject.CreatedAtFormat` |
+| `"Auftrag"`, `"Prüfung"` | XAML, zwei Services | Klasse `DocumentTypes` (`Default`, `All`); die ComboBox wird daraus gefüllt |
+| `"–"` | zwei Services | `DisplayTexts.NoValue` |
+| `"✓"`, `"Abgegeben"`, `"Offen"`, `"dd.MM.yyyy"` | Mapping | Konstanten in `DocumentMapper` |
+| `100.0` | StatisticsService | `OneHundredPercent` |
 
 ## B2 - Single Responsibility
 
-**1. Service und Formatierung getrennt.** `DocumentService` und `SubjectService`
-enthielten seit K3 neben Regeln und Abläufen auch das Mapping auf DTOs samt allen
-Anzeigetexten (Datumsformat, "in 3 Tagen", Initialen). Das ist genau das Warnsignal aus
-den Unterlagen: Geschäftslogik und Formatierung in einer Klasse. Das Mapping liegt jetzt
-in `DocumentMapper` und `SubjectMapper`. Eine Änderung an einem Anzeigetext betrifft nur
-noch den Mapper, eine Änderung an einer Regel nur noch den Service - und beides lässt
-sich getrennt testen.
-
-**2. Systemuhr aus der Regel entfernt.** Die Regel "überfällig" in `Document` und die
-Berechnung der Restzeit griffen direkt auf `DateTime.Today` zu. Neu wird der Stichtag
-übergeben (`IsOverdueOn(referenceDate)`, `GetRemainingText(dueDate, today)`); nur die
-Services fragen die Uhr ab. Dadurch sind die Regeln mit festen Daten testbar.
+1. **Service und Formatierung getrennt.** `DocumentService` und `SubjectService`
+   enthielten neben Regeln und Abläufen auch das Mapping auf DTOs samt Anzeigetexten. Das
+   Mapping liegt jetzt in `DocumentMapper` und `SubjectMapper`. Eine Änderung an einem
+   Anzeigetext betrifft nur den Mapper, eine Änderung an einer Regel nur den Service -
+   und beides lässt sich getrennt testen.
+2. **Eine Methode, drei Aufgaben.** `DocumentRepository.Search` filterte nach Titel und
+   Status und sortierte in einer Methode. Sie ruft jetzt `FilterByTitle`,
+   `FilterByStatus` und `Sort` auf.
+3. **Systemuhr aus der Regel entfernt.** Die Regel "überfällig" griff direkt auf
+   `DateTime.Today` zu. Neu wird der Stichtag übergeben (`IsOverdueOn(referenceDate)`);
+   dadurch ist die Regel mit festen Daten testbar.
 
 ## B3 - xUnit-Testprojekt
 
-- `SchulApp.sln` enthält `SchulApp` und `SchulApp.Tests`.
-- `SchulApp.Tests/SchulApp.Tests.csproj`: xUnit (`xunit`, `xunit.runner.visualstudio`,
-  `Microsoft.NET.Test.Sdk`), Projektverweis auf `SchulApp.csproj`.
-- Weil das Testprojekt in einem Unterordner des Hauptprojekts liegt, schliesst
-  `SchulApp.csproj` den Ordner `SchulApp.Tests` vom Kompilieren aus.
-
-Tests ausführen: Test-Explorer in Visual Studio oder `dotnet test` im Projektordner.
-
-**40 Unit Tests** in sechs Testklassen:
+`SchulApp.sln` enthält `SchulApp` und `SchulApp.Tests` (xUnit, Projektverweis auf das
+Hauptprojekt). Ausführen: Test-Explorer oder `dotnet test`. Stand 04.12.2026: **83 von
+83 Tests grün**.
 
 | Testklasse | Tests | Was wird geprüft |
 |------------|-------|------------------|
-| `DocumentServiceTests` | 11 | Leerer und zu langer Titel, unbekannter und entfernter Typ, Frist ausserhalb des Bereichs, Typenliste, Zähler offen und überfällig |
-| `SubjectServiceTests` | 2 | Leerer und zu langer Fachname |
+| `DocumentServiceTests` | 31 | Ablegen (gültig, Standardtyp, Grenzwerte der Frist), leerer und zu langer Titel, unbekannter Typ, Bearbeiten, Abgabe umschalten, fehlende Einträge, Fristenübersicht, Zähler, Löschen, Datei öffnen |
+| `SubjectServiceTests` | 18 | Anlegen (gross gespeichert, Umlaute, Leerzeichen), leerer, zu langer und doppelter Name, Bearbeiten, Löschen, Kennzahlen im `SubjectDto` |
 | `DocumentMapperTests` | 14 | Restzeit-Text, Regel "überfällig", Mapping mit und ohne Frist/Datei |
+| `DatabaseSettingsTests` | 6 | Verbindungszeichenfolge aus der Einstellungsdatei lesen, auch bei fehlerhafter Datei |
+| `StartupServiceTests` | 4 | Beispieldaten nur bei leerer Datenbank und nur einmal |
 | `SubjectMapperTests` | 4 | Initialen |
+| `StatisticsServiceTests` | 3 | Kennzahlen pro Fach, Fach ohne Dokumente, Gesamtauswertung |
 | `DisplayTextsTests` | 3 | Einzahl und Mehrzahl in den Anzeigetexten |
-| `DatabaseSettingsTests` | 6 | Verbindungszeichenfolge aus der Einstellungsdatei lesen |
 
-Alle Tests folgen dem AAA-Muster; die Namen sind nach
-`Method_Scenario_ExpectedResult` aufgebaut. Die Service-Tests prüfen nur Regeln, die der
-Service entscheidet, bevor er das Repository aufruft, und Methoden, die nur rechnen. Kein
-Test erreicht die Datenbank. Speichern, Ändern, Löschen, die Eindeutigkeit der Fachnamen
-und die Migration prüfen wir von Hand in der laufenden App.
+Alle Tests folgen dem AAA-Muster; die Namen sind nach `Method_Scenario_ExpectedResult`
+aufgebaut.
 
 ## B4 - Kontrolle
 
-Negativtests (echte Fehlerfälle) sind unter anderem:
+Positivtest: `Add_ValidName_SavesSubjectInUpperCaseAndReturnsId` (SubjectServiceTests). Negativtests (echte
+Fehlerfälle) unter anderem:
 
 - `Add_EmptyName_ThrowsValidationException` (SubjectServiceTests)
+- `Add_NameAlreadyExists_ThrowsValidationException` (SubjectServiceTests)
 - `Add_EmptyTitle_ThrowsValidationException` (DocumentServiceTests)
-- `Add_RemovedType_ThrowsValidationException` (DocumentServiceTests, drei Fälle)
+- `MarkAsSubmitted_NonExistingDocument_ThrowsAndChangesNothing` (DocumentServiceTests)
 
-Stand der Prüfung: `dotnet test` mit .NET 10, 40 von 40 Tests grün (04.12.2026).
+## Vertiefung: Fake-Repositories
+
+`SchulApp.Tests/Fakes/FakeSubjectRepository.cs` und `FakeDocumentRepository.cs`
+implementieren die Repository-Interfaces mit einer `List<T>` im Speicher. Alle
+Service-Tests verwenden diese Fakes; kein Test spricht eine Datenbank an.
+
+**Wäre das ohne das Interface aus K3 möglich gewesen?** Nein. Vor K3 erzeugten die
+Services ihre DataAccess-Klasse selbst, und diese öffnete direkt die SQLite-Datei. Erst
+weil die Services ihr Repository über den Konstruktor als Interface erhalten, kann der
+Test eine andere Implementierung einsetzen.
+
+**Grenze:** Ein Fake prüft nur, was er nachbildet. Was nur die echte Datenbank zeigt
+(Suche, Migrations), prüfen wir von Hand in der laufenden App.
+
+## Challenge: Testabdeckung
+
+`DocumentMapper.GetRemainingText` hat sechs Fälle (ohne Frist, mehrere Tage überfällig,
+1 Tag überfällig, heute, morgen, in mehreren Tagen) - pro Fall ein eigener Test.
+
+Code Coverage, gemessen am 04.12.2026 mit `dotnet-coverage` (Zeilenabdeckung, ohne
+generierten Code, Migrations und Testprojekt):
+
+| Bereich | Abgedeckte Zeilen | Anteil |
+|---------|-------------------|--------|
+| `Dtos/` | 18 von 18 | 100 % |
+| `Models/` | 17 von 17 | 100 % |
+| `Services/` | 300 von 308 | 97 % |
+| `DataAccess/` | 10 von 220 | 5 % |
+| `UI/` und `App` | 0 von 522 | 0 % |
+| **Gesamt** | **345 von 1085** | **32 %** |
+
+Regeln, Mapper und Services sind fast vollständig abgedeckt. Die echten Repositories
+werden in den Tests durch Fakes ersetzt, das Code-Behind ist nicht automatisiert
+getestet - diese Schichten enthalten keine Geschäftslogik und werden von Hand geprüft.
 
 ## Reflexion & KI-Protokoll (K4)
 
-Fortsetzung des Protokolls aus K0-K3.
-
 | Nr | Thema | Prompt (Kernfrage) | Was die KI geliefert hat | Gut / korrigiert | Gelernt |
 |----|-------|--------------------|--------------------------|------------------|---------|
-| K4-1 | Code-Review (B1, B2) | "Weiter mit K4" - K4-Unterlagen und Naming-Zusatzblatt als Vorgabe, bestehender Code als Kontext. | Liste der Naming-Verstösse, Magic Strings und SRP-Stellen (siehe oben) und deren Umsetzung. | Gut: Die KI hat das Naming-Zusatzblatt als Checkliste genommen und jede Änderung einer Regel zugeordnet. Offen blieb damals die gemischte Sprache (englische Namen aus den Unterlagen neben deutschen); das haben wir erst später mit der Umstellung auf Englisch behoben. | Formatierung in einer Serviceklasse ist ein Verstoss gegen Single Responsibility, auch wenn die Schichten formal stimmen. |
-| K4-2 | Testprojekt (B3) | Teil von K4-1. | Solution und xUnit-Testprojekt. | Besonderheit: Weil das Testprojekt in einem Unterordner des Hauptprojekts liegt, musste `SchulApp.csproj` diesen Ordner vom Kompilieren ausschliessen. | Ein Testprojekt im Unterordner des Hauptprojekts wird sonst vom Hauptprojekt mitkompiliert. |
-| K4-3 | Tests generieren (B3) | Teil von K4-1. | 35 Tests in fünf Testklassen, davon pro Fall der Restzeit-Berechnung einer. | Korrigiert: Eine Analyzer-Warnung (`Assert.Equal` für die Listengrösse) wurde auf `Assert.Single` geändert. Zu prüfen war, ob die Tests die richtigen Regeln festschreiben: "am Tag der Frist noch nicht überfällig" und "Fachname unabhängig von Gross-/Kleinschreibung eindeutig". Beide Regeln galten schon im ersten K0-Stand. | Damit eine Regel mit Datum testbar ist, darf sie nicht selbst die Systemuhr abfragen; der Stichtag wird übergeben. |
+| K4-1 | Code-Review (B1, B2) | "Weiter mit K4" - K4-Unterlagen und Naming-Zusatzblatt als Vorgabe. | Liste der Naming-Verstösse, Magic Strings und SRP-Stellen und deren Umsetzung. | Gut: Jede Änderung ist einer Regel zugeordnet. Offen blieb die gemischte Sprache; das haben wir später mit der Umstellung auf Englisch behoben. | Formatierung in einer Serviceklasse verstösst gegen Single Responsibility, auch wenn die Schichten formal stimmen. |
+| K4-2 | Testprojekt und Fakes (B3, Vertiefung) | Teil von K4-1. | Solution, xUnit-Testprojekt, zwei Fake-Repositories. | Gut: Kein Test braucht eine Datenbank. Besonderheit: Das Testprojekt liegt in einem Unterordner, `SchulApp.csproj` musste ihn vom Kompilieren ausschliessen. | Die Fakes sind nur möglich, weil die Services seit K3 ein Interface bekommen. |
+| K4-3 | Tests generieren (B3, Challenge) | Teil von K4-1. | 35 Tests in fünf Testklassen. | Korrigiert: eine Analyzer-Warnung (`Assert.Single` statt `Assert.Equal` für die Listengrösse). Geprüft haben wir, ob die Tests die richtigen Regeln festschreiben (siehe unten). | Damit eine Regel mit Datum testbar ist, darf sie nicht selbst die Systemuhr abfragen. |
 
-Fragen aus Kapitel 7 - bitte aus eigener Erfahrung beantworten:
-
-- **Welche Prompts habt ihr verwendet, um Code-Smells zu finden und Tests zu generieren?** Ein einziger: "Weiter mit K4", mit den K4-Unterlagen und dem Naming-Zusatzblatt als PDF. Review, Umbau und Tests entstanden in einem Durchgang.
-- **Wo hat die KI beim Testen gut geholfen - wo musstet ihr die generierten Tests korrigieren oder ergänzen?** Gut: Für jede Regel gibt es einen Positiv- und einen Negativtest, und die sechs Fälle des Restzeit-Texts haben je einen eigenen Test. Korrigiert wurde nur die Analyzer-Warnung. Ergänzt wurden in K5 vier Tests für die Einstellungsdatei.
-- **Hat die KI Testfälle vorgeschlagen, die fachlich falsch waren? Woran habt ihr das erkannt?** Kritisch sind die Tests, die eine fachliche Entscheidung festlegen, die man auch anders treffen könnte. Davon gibt es zwei: Am Tag der Frist gilt ein Dokument noch nicht als überfällig, und "Mathematik" und "mathematik" gelten als dasselbe Fach. Der Vergleich mit dem ursprünglichen K0-Code zeigt: Dort stand bereits "Frist kleiner als heute" und `COLLATE NOCASE` in den Abfragen. Die Tests schreiben also das bestehende Verhalten fest und führen keine neue Regel ein.
-- **Was hat sich für euch am meisten verändert - der Code selbst oder euer Vertrauen in seine Korrektheit?** Das Vertrauen. Der Nutzen zeigte sich bei der Umstellung auf englische Bezeichner: Dabei wurden praktisch alle Dateien geändert, und nach dem Umbau liefen dieselben 39 Tests wieder grün. Ohne Tests hätten wir jede Funktion von Hand durchklicken müssen. Es gibt aber auch eine Grenze: Datenzugriff und Oberfläche sind nicht abgedeckt, dort bleibt nur das Ausprobieren.
+- **Welche Prompts habt ihr verwendet?** Einen: "Weiter mit K4", mit den K4-Unterlagen
+  und dem Naming-Zusatzblatt als PDF.
+- **Wo hat die KI beim Testen gut geholfen - wo musstet ihr korrigieren oder ergänzen?**
+  Gut: Für jede Regel gibt es einen Positiv- und einen Negativtest. Korrigiert wurde die
+  Analyzer-Warnung; ergänzt wurden später die Tests für Einstellungsdatei, Bearbeiten,
+  Grenzwerte und Datei öffnen (von 35 auf 83).
+- **Hat die KI Testfälle vorgeschlagen, die fachlich falsch waren?** Kritisch sind zwei
+  Tests, die eine fachliche Entscheidung festlegen: Am Tag der Frist gilt ein Dokument
+  noch nicht als überfällig, und "Mathematik" und "mathematik" sind dasselbe Fach. Der
+  Vergleich mit dem K0-Code zeigt: Beides galt dort schon ("Frist kleiner als heute",
+  `COLLATE NOCASE`). Die Tests schreiben also bestehendes Verhalten fest.
+- **Was hat sich am meisten verändert - der Code oder euer Vertrauen?** Das Vertrauen.
+  Bei der Umstellung auf englische Bezeichner wurden praktisch alle Dateien geändert, und
+  danach liefen dieselben Tests wieder grün. Die Coverage zeigt aber auch die Grenze:
+  Datenzugriff und Oberfläche bleiben Handarbeit.
